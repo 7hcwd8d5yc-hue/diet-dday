@@ -90,6 +90,9 @@
   </main>
 </div>
 
+<div id="updateBar" style="display:none;background:#2b2b2b;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;font-size:13px;align-items:center;gap:10px;justify-content:space-between">
+  <span id="updateMsg"></span><button class="sm" id="updateBtn">업데이트</button>
+</div>
 <header>
   <h1 id="hTitle">D-day 다이어트</h1>
   <div class="sub" id="hSub"></div>
@@ -298,6 +301,7 @@ const KEY = 'daeun-diet-v2';
 const SNAP = 'daeun-diet-v2-snaps';
 // 수정할 때마다 맨 위에 항목을 더하고 APP_VERSION을 올린다 (데이터 키는 그대로라 기록은 유지된다)
 const CHANGELOG = [
+  ['2.4', '2026-11-28', '새 버전 자동 확인: 앱을 열 때와 다시 돌아올 때 최신 버전을 확인하고, 새 버전이 있으면 위쪽에 업데이트 버튼 표시'],
   ['2.3', '2026-11-28', '날짜 슬라이드(오늘 화면), 달력(기초대사량 대비 섭취량·체중 변화), 화면 꽉 채우기와 확대 방지, 하루 1회 자동 저장본과 백업 알림'],
   ['2.2', '2026-11-28', '인터넷 공개용: 키·체중·행사일 기본값을 지우고 처음 열 때 직접 입력하는 설정 화면 추가'],
   ['2.1', '2026-11-28', '버전 표시와 변경 이력 추가, 목표 속도가 너무 빠르면 경고 표시, 홈 화면 추가용 설정'],
@@ -818,6 +822,23 @@ $('btnSetup').onclick = () => {
   Object.assign(S.settings, { start, event, height: h, w0, wt, bmr });
   if (save()) { $('setup').style.display = 'none'; takeSnapshot(); renderSet(); setView(todayStr()); renderAll(); }
 };
+/* 새 버전 확인: 캐시를 건너뛰고 서버의 index.html에서 최신 버전 번호를 읽는다 */
+let latestVer = null;
+async function checkUpdate() {
+  if (typeof fetch !== 'function' || !/^https?:/.test(location.protocol)) return;
+  try {
+    const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+    const m = (await r.text()).match(/const CHANGELOG = \[\s*\['([\d.]+)'/);
+    if (m && m[1] !== APP_VERSION) {
+      latestVer = m[1];
+      $('updateMsg').textContent = `새 버전 v${m[1]}이 있어요 (지금 v${APP_VERSION}). 기록은 그대로 유지돼요.`;
+      $('updateBar').style.display = 'flex';
+    }
+  } catch (e) {}
+}
+$('updateBtn').onclick = () => { location.replace(location.pathname + '?v=' + latestVer + '&t=' + Date.now()); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+checkUpdate();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if (isSet()) { takeSnapshot(); renderSet(); setView(todayStr()); renderAll(); } else showSetup();
 setInterval(() => { if (isSet() && viewDate === todayStr()) renderToday(); }, 30000);
