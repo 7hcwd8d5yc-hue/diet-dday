@@ -151,6 +151,7 @@
   <div class="card">
     <h2>운동 계획</h2>
     <div id="workoutPlan"></div>
+    <div class="row" style="margin-top:8px"><button class="line sm" id="btnExOff" style="display:none"></button></div>
   </div>
 
   <div class="card">
@@ -159,6 +160,7 @@
     <div class="bar" id="kcalWrap"><div id="kcalBar"></div></div>
     <div class="muted" id="kcalHint"></div>
     <div class="muted" id="kcalDiff" style="margin-top:4px"></div>
+    <div class="muted" id="goalWhy" style="margin-top:4px"></div>
     <div class="muted" id="protHint" style="margin-top:4px"></div>
   </div>
 
@@ -244,7 +246,7 @@
     <h2>지킬 것</h2>
     <div class="note">
       - 칼로리는 기초대사량 아래로 내리지 않아요.<br>
-      - 운동한 날은 소비한 칼로리의 절반만 더 먹어요(최대 300).<br>
+      - 목표 칼로리는 기초대사량에 주차별 값(위 주차표)을 더한 값이고, 운동하는 날이 더 많이 먹어요.<br>
       - 단백질은 체중 1kg당 1.4g이 목표예요.<br>
       - 어지럽거나 심한 두통, 생리 불규칙이 생기면 공복을 줄이거나 쉬어요. 계속되면 상담하세요.<br>
       - 행사 주(마지막 주)는 공복을 줄이고 잠과 컨디션을 우선해요.
@@ -287,6 +289,25 @@
     </div>
     <div class="muted" style="margin-top:6px">기초대사량은 건강검진 인바디 수치가 있으면 그 값을 쓰세요.</div>
     <label>쉐이크 칼로리 (kcal)</label><input type="number" id="sShake" inputmode="numeric">
+    <label>운동하는 요일</label>
+    <div class="row" id="exDayBox">
+      <label style="display:inline-flex;gap:3px;margin:0;align-items:center"><input type="checkbox" data-exd="1">월</label>
+      <label style="display:inline-flex;gap:3px;margin:0;align-items:center"><input type="checkbox" data-exd="2">화</label>
+      <label style="display:inline-flex;gap:3px;margin:0;align-items:center"><input type="checkbox" data-exd="3">수</label>
+      <label style="display:inline-flex;gap:3px;margin:0;align-items:center"><input type="checkbox" data-exd="4">목</label>
+      <label style="display:inline-flex;gap:3px;margin:0;align-items:center"><input type="checkbox" data-exd="5">금</label>
+      <label style="display:inline-flex;gap:3px;margin:0;align-items:center"><input type="checkbox" data-exd="6">토</label>
+      <label style="display:inline-flex;gap:3px;margin:0;align-items:center"><input type="checkbox" data-exd="0">일</label>
+    </div>
+    <div class="grid2">
+      <div><label>운동 시작</label><input type="time" id="sExS"></div>
+      <div><label>운동 끝</label><input type="time" id="sExE"></div>
+    </div>
+    <label>목표 칼로리 방식</label>
+    <select id="sCalMode">
+      <option value="ref">한소루 8주표 (기초대사량 + 주차별 값)</option>
+      <option value="strict">기초대사량 기준 (운동 소비의 절반만 추가)</option>
+    </select>
   </div>
   <div class="card">
     <h2>주차별 공복 시간 (시간)</h2>
@@ -308,6 +329,12 @@
     <h2 style="margin-top:14px">자동 저장본 (최근 7일)</h2>
     <div id="snapList"></div>
   </div>
+  <div class="card">
+    <h2>물 마시기 알람</h2>
+    <div class="muted">웹앱은 닫아 두면 알림을 보낼 수 없어서 아이폰 캘린더 알림을 써요. 아래 버튼을 사파리에서 눌러 "캘린더에 추가"를 하면 매일 9시~21시 정각마다 "물 마시기" 알림이 와요 (2027-01-31까지). 필요 없어지면 캘린더에서 "물 마시기" 일정을 삭제하세요.</div>
+    <div class="row" style="margin-top:8px"><a href="water.ics" style="display:inline-block;background:var(--pt);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;text-decoration:none">물 알람 캘린더에 추가</a></div>
+    <div class="muted" style="margin-top:6px">홈 화면 앱에서 안 열리면 사파리에서 이 앱 주소를 열고 같은 버튼을 누르세요. 알림이 안 오면 설정 &gt; 알림 &gt; 캘린더에서 알림 허용을 확인하세요.</div>
+  </div>
   <div class="card"><h2>버전</h2><div id="verInfo"></div></div>
 </section>
 <div class="muted" id="verFoot" style="text-align:center;padding:6px 0 14px"></div>
@@ -326,6 +353,7 @@ const KEY = 'daeun-diet-v2';
 const SNAP = 'daeun-diet-v2-snaps';
 // 수정할 때마다 맨 위에 항목을 더하고 APP_VERSION을 올린다 (데이터 키는 그대로라 기록은 유지된다)
 const CHANGELOG = [
+  ['2.6', '2026-11-28', '한소루 8주표 반영: 주차별·운동 여부별 목표 칼로리(기초대사량 + α), 운동 기본 설정(월·금 19~22시), 물 마시기 알람(캘린더 파일), 목표 칼로리 방식 선택'],
   ['2.5', '2026-11-28', '지난 날 기록 수정: 식단·운동 수정 버튼, 공복 시작·끝 직접 입력과 수정·삭제, 그날 체중 입력'],
   ['2.4', '2026-11-28', '새 버전 자동 확인: 앱을 열 때와 다시 돌아올 때 최신 버전을 확인하고, 새 버전이 있으면 위쪽에 업데이트 버튼 표시'],
   ['2.3', '2026-11-28', '날짜 슬라이드(오늘 화면), 달력(기초대사량 대비 섭취량·체중 변화), 화면 꽉 채우기와 확대 방지, 하루 1회 자동 저장본과 백업 알림'],
@@ -350,7 +378,7 @@ function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return 
 
 const DEFAULT = {
   settings: { start: '', event: '', height: '', w0: '', wt: '', bmr: 1450, shake: 130,
-              fast: [14, 14, 16, 16, 16, 14] },
+              fast: [14, 14, 16, 16, 16, 14], exDays: [1, 5], exStart: '19:00', exEnd: '22:00', calMode: 'ref' },
   fasts: [], days: {}, body: [], photos: [], meta: { lastBackup: null }
 };
 const hydrate = r => ({ ...DEFAULT, ...r, settings: { ...DEFAULT.settings, ...r.settings }, meta: { ...DEFAULT.meta, ...r.meta } });
@@ -407,18 +435,30 @@ const M = {
 };
 const MENU = { 0: ['L6', 'D6'], 1: ['L1', 'D2'], 2: ['L2', 'D1'], 3: ['L3', 'D3'], 4: ['L4', 'D4'], 5: ['L5', 'D5'], 6: ['L6', 'D6'] };
 
-function weekIdx(dateStr) { const p = planInfo(dateStr); return p.week ? Math.min(Math.floor((p.week - 1) / 2), 2) : 0; }
+/* 한소루 8주표(1~6주차) 기준. 근력운동 자리는 러닝·춤으로 바꿨다 */
+const WEEK_EX = [
+  '고강도는 피하고 활동량 늘리기. 춤추기는 가볍게, 러닝은 걷기를 섞어 30~40분',
+  '가벼운 러닝 또는 춤 30~40분. 가능하면 근력 50분 (식사 3~4시간 뒤)',
+  '러닝·춤 30~40분. 공복에 무리한 운동은 하지 않아요',
+  '러닝·춤 30~40분. 공복에 무리한 운동은 하지 않아요',
+  '러닝·춤 뒤 가벼운 유산소 30분. 18시간 공복인 날은 운동을 쉬어요',
+  '러닝·춤 위주로 활동량을 유지하고 행사 안무를 연습해요'
+];
+const REF_OFF = [[300, 400], [200, 300], [150, 200], [150, 200], null, [200, 300]];   // [운동 안 함, 운동] 기초대사량에 더하는 kcal
+const exWeek = k => { const p = planInfo(k); return Math.min(6, Math.max(1, p.week || (p.phase === 'before' ? 1 : 6))); };
+const isExSched = k => (S.settings.exDays || []).includes(parse(k).getDay());
+const isExDay = k => { const d = getDay(k); return d.works.length > 0 || (!d.exOff && isExSched(k)); };
+function refOffset(k, ex) {
+  const w = exWeek(k);
+  if (w === 5) return fastHoursFor(k) >= 18 ? 300 : 100;
+  return REF_OFF[w - 1][ex ? 1 : 0];
+}
 function workoutFor(dateStr) {
-  const dow = parse(dateStr).getDay(), p = planInfo(dateStr), st = weekIdx(dateStr);
+  const p = planInfo(dateStr), dow = parse(dateStr).getDay(), s = S.settings;
   if (p.phase === 'event') return '행사 날: 가벼운 스트레칭만 하고 컨디션을 지켜요.';
-  if (p.phase === 'before') return '시작 전: 가볍게 걷기';
   if (p.phase === 'after') return '행사가 지났어요. 편하게 걸으며 쉬어요.';
-  const run = ['걷기 2분 + 달리기 1분 × 8세트 (약 25분)', '가볍게 연속 20~25분', '연속 30분 또는 3km'][st];
-  const dance = ['30분', '35~40분', '40분 (땀 날 만큼)'][st];
-  if (dow === 2 || dow === 4) return `러닝: ${run}`;
-  if (dow === 3 || dow === 5) return `춤추기: ${dance}`;
-  if (dow === 1) return '휴식 (학생회 회의 날). 산책 정도만 해요.';
-  return '알바 날: 가능하면 춤 20~30분 또는 쉬는 시간에 걷기. 무리하지 않아요.';
+  if (isExSched(dateStr)) return `운동 ${s.exStart}~${s.exEnd} (${DOW[dow]}요일): ${WEEK_EX[exWeek(dateStr) - 1]}`;
+  return '휴식일: 걷기, 계단 같은 생활 활동량을 늘려요 (운동 안 하는 날 칼로리 기준).';
 }
 function burnKcal(w) {
   const wt = curWeight();
@@ -429,14 +469,19 @@ function burnKcal(w) {
 const burnOf = d => d.works.reduce((a, w) => a + burnKcal(w), 0);
 const kcalSum = d => d.meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
 const protSum = d => d.meals.reduce((a, m) => a + (Number(m.prot) || 0), 0);
-const kcalGoal = d => Number(S.settings.bmr) + Math.min(300, Math.round(burnOf(d) / 2));
+function goalParts(d, k) {
+  if (S.settings.calMode === 'strict') return { add: Math.min(300, Math.round(burnOf(d) / 2)), label: '운동 소비의 절반, 최대 300' };
+  const ex = isExDay(k);
+  return { add: refOffset(k, ex), label: `한소루 표, ${ex ? '운동하는 날' : '운동 안 하는 날'}` };
+}
+const kcalGoal = (d, k) => Number(S.settings.bmr) + goalParts(d, k).add;
 
 /* 하루 요약 (달력용) */
 function weightOn(k) { const b = S.body.find(x => x.date === k && x.weight !== '' && x.weight != null); return b ? Number(b.weight) : null; }
 function prevWeight(k) { const a = bodyW().filter(x => x.date < k); return a.length ? Number(a[a.length - 1].weight) : null; }
 function daySummary(k) {
   const d = getDay(k), bmr = Number(S.settings.bmr), has = d.meals.length > 0;
-  const kc = kcalSum(d), goal = kcalGoal(d), diff = kc - bmr;
+  const kc = kcalSum(d), goal = kcalGoal(d, k), diff = kc - bmr;
   const fs = S.fasts.filter(f => f.e && dstr(new Date(f.e)) === k);
   const w = weightOn(k), wp = w != null ? prevWeight(k) : null;
   return { has, kc, diff, goal, burn: burnOf(d), prot: protSum(d), fastMs: fs.reduce((a, f) => a + f.e - f.s, 0),
@@ -487,15 +532,23 @@ function renderToday() {
   $('fastTimes').textContent = times;
 
   $('workoutPlan').textContent = workoutFor(t);
-  $('mealTimes').textContent = `첫 끼 ${pad(firstMealHour(fastHoursFor(t)))}:00 이후 · 간식 16:00경 · 마지막 끼 19:00, 20:00 전에 끝내기`;
+  const exd = isExDay(t), eh = Number(String(S.settings.exStart).split(':')[0]) || 19;
+  $('mealTimes').textContent = exd
+    ? `첫 끼 ${pad(firstMealHour(fastHoursFor(t)))}:00 이후 · 마지막 끼는 운동 3~4시간 전인 ${eh - 4}~${eh - 3}시에 · 운동 뒤에는 쉐이크로 마무리`
+    : `첫 끼 ${pad(firstMealHour(fastHoursFor(t)))}:00 이후 · 간식 16:00경 · 마지막 끼 19:00, 20:00 전에 끝내기`;
+  const canOff = isExSched(t) && t <= real && !getDay(t).works.length;
+  $('btnExOff').style.display = canOff ? '' : 'none';
+  $('btnExOff').textContent = getDay(t).exOff ? '운동 쉬는 날로 표시됨 (눌러서 되돌리기)' : '이 날은 운동을 쉬어요';
 
-  const goal = kcalGoal(d), sum = kcalSum(d), bmr = Number(S.settings.bmr), prot = protSum(d);
+  const goal = kcalGoal(d, t), sum = kcalSum(d), bmr = Number(S.settings.bmr), prot = protSum(d);
   $('kcalNow').textContent = sum; $('kcalGoal').textContent = goal;
   $('kcalBar').style.width = Math.min(100, sum / goal * 100) + '%';
   $('kcalWrap').className = 'bar' + (sum >= bmr && sum <= goal ? ' ok' : '');
   $('kcalHint').textContent = sum < bmr ? `기초대사량(${bmr})까지 ${bmr - sum}kcal 남음. 기초대사량 아래로는 먹지 않아요.`
     : (sum <= goal ? `목표까지 ${goal - sum}kcal 남음` : `목표를 ${sum - goal}kcal 넘었어요`) + (burnOf(d) ? ` · 운동 소비 약 ${burnOf(d)}kcal` : '');
   $('kcalDiff').textContent = d.meals.length ? `기초대사량 대비 ${sgn(sum - bmr)}kcal` : '';
+  const gp = goalParts(d, t);
+  $('goalWhy').textContent = `목표 ${goal}kcal = 기초대사량 ${bmr} + ${gp.add} (${gp.label})`;
   $('protHint').textContent = `단백질 ${prot}g / 목표 ${Math.round(curWeight() * 1.4)}g (기록한 것만 합산)`;
 
   const [lk, dk] = MENU[dt.getDay()];
@@ -602,6 +655,8 @@ function renderReview() {
 }
 
 /* 렌더: 플랜 */
+const calNote = s => s.calMode === 'strict' ? '' :
+  `<div class="note">목표 칼로리는 한소루 8주표(기초대사량 + 주차별 값)를 따라요. 천천히 빼는 방식이라 6주 감량은 2~3kg 정도로 보는 게 현실적이에요(추정). 더 빠르게 하려면 설정에서 "기초대사량 기준" 방식으로 바꿀 수 있어요.</div>`;
 function paceNote(s) {
   const weeks = Math.max(1, (parse(s.event) - parse(s.start)) / DAY / 7), pace = (s.w0 - s.wt) / weeks;
   return pace > 0.9
@@ -610,19 +665,20 @@ function paceNote(s) {
 }
 function renderPlan() {
   const s = S.settings;
-  $('goalText').innerHTML = `${esc(s.start)} 시작 → ${esc(s.event)} 행사<br>체중 ${esc(s.w0)}kg → 목표 ${esc(s.wt)}kg (${(s.w0 - s.wt).toFixed(1)}kg 감량, 주 약 ${((s.w0 - s.wt) / Math.max(1, (parse(s.event) - parse(s.start)) / DAY / 7)).toFixed(2)}kg)${paceNote(s)}`;
+  $('goalText').innerHTML = `${esc(s.start)} 시작 → ${esc(s.event)} 행사<br>체중 ${esc(s.w0)}kg → 목표 ${esc(s.wt)}kg (${(s.w0 - s.wt).toFixed(1)}kg 감량, 주 약 ${((s.w0 - s.wt) / Math.max(1, (parse(s.event) - parse(s.start)) / DAY / 7)).toFixed(2)}kg)${paceNote(s)}${calNote(s)}`;
   const cur = planInfo(todayStr()).week;
   let rows = '';
+  const bmr = Number(s.bmr);
   for (let i = 0; i < s.fast.length; i++) {
-    const a = new Date(parse(s.start).getTime() + i * 7 * DAY), b = new Date(a.getTime() + 6 * DAY), h = Number(s.fast[i]);
-    rows += `<tr class="${cur === i + 1 ? 'now' : ''}"><td>${i + 1}주</td><td>${a.getMonth() + 1}/${a.getDate()}~${b.getMonth() + 1}/${b.getDate()}</td><td>${h}시간</td><td>${pad(firstMealHour(h))}:00~20:00</td></tr>`;
+    const a = new Date(parse(s.start).getTime() + i * 7 * DAY), b = new Date(a.getTime() + 6 * DAY), h = Number(s.fast[i]), dk = dstr(a);
+    const kc = s.calMode === 'strict' ? `${bmr}<br>(+운동 소비 절반)` : `${bmr + refOffset(dk, false)} / ${bmr + refOffset(dk, true)}`;
+    rows += `<tr class="${cur === i + 1 ? 'now' : ''}"><td>${i + 1}주</td><td>${a.getMonth() + 1}/${a.getDate()}~${b.getMonth() + 1}/${b.getDate()}</td><td>${h}시간<br><span class="muted">${pad(firstMealHour(h))}~20시</span></td><td>${kc}</td></tr>`;
   }
-  $('weekTable').innerHTML = `<table><tr><th></th><th>기간</th><th>공복</th><th>식사</th></tr>${rows}</table><div class="muted" style="margin-top:6px">행사 당일은 12시간으로 가볍게 해요.</div>`;
-  const days = [1, 2, 3, 4, 5, 6, 0].map(dow => {
-    const off = (dow - parse(s.start).getDay() + 7) % 7;
-    return `<tr><td>${DOW[dow]}</td><td>${esc(workoutFor(dstr(new Date(parse(s.start).getTime() + off * DAY))))}</td></tr>`;
-  }).join('');
-  $('workTable').innerHTML = `<table>${days}</table><div class="muted" style="margin-top:6px">위 문구는 1~2주차 기준이에요. 3~4주차에는 러닝은 연속 20~25분, 춤은 35~40분, 5~6주차에는 러닝 30분 또는 3km, 춤 40분으로 늘려요.</div>`;
+  $('weekTable').innerHTML = `<table><tr><th></th><th>기간</th><th>공복·식사</th><th>목표 kcal<br>안 함 / 운동</th></tr>${rows}</table><div class="muted" style="margin-top:6px">행사 당일은 공복 12시간으로 가볍게 해요. 5주차는 18시간 공복이면 +300, 16시간이면 +100이에요.</div>`;
+  const exd = (s.exDays || []).map(x => DOW[x]).join('·');
+  $('workTable').innerHTML = `<div class="item"><span>기본 운동 시간</span><b>${esc(exd || '없음')} ${esc(s.exStart)}~${esc(s.exEnd)}</b></div><table>` +
+    WEEK_EX.map((t, i) => `<tr class="${cur === i + 1 ? 'now' : ''}"><td>${i + 1}주</td><td>${esc(t)}</td></tr>`).join('') +
+    `</table><div class="muted" style="margin-top:6px">한소루 8주표의 1~6주차를 따랐고, 근력운동 자리는 러닝·춤으로 바꿨어요. 운동하는 날은 저녁 식사를 운동 3~4시간 전에 끝내고, 운동 뒤에는 쉐이크로 마무리해요. 운동 요일과 시간은 설정에서 바꿀 수 있어요.</div>`;
   $('menuTable').innerHTML = `<table>` + [1, 2, 3, 4, 5, 6, 0].map(dow => {
     const [l, dn] = MENU[dow];
     return `<tr><td>${DOW[dow]}</td><td>${esc(M[l].n)} (${M[l].k})<br>${esc(M[dn].n)} (${M[dn].k})</td></tr>`;
@@ -665,6 +721,8 @@ function renderSet() {
   const s = S.settings;
   $('sStart').value = s.start; $('sEvent').value = s.event; $('sHeight').value = s.height;
   $('sW0').value = s.w0; $('sWt').value = s.wt; $('sBmr').value = s.bmr; $('sShake').value = s.shake;
+  document.querySelectorAll('[data-exd]').forEach(c => c.checked = (s.exDays || []).includes(Number(c.dataset.exd)));
+  $('sExS').value = s.exStart; $('sExE').value = s.exEnd; $('sCalMode').value = s.calMode || 'ref';
   $('fastWeeks').innerHTML = s.fast.map((h, i) => `<div><label>${i + 1}주차</label><input type="number" data-fw="${i}" value="${h}"></div>`).join('');
 }
 
@@ -848,6 +906,8 @@ $('btnDw').onclick = () => {
   save(); renderAll();
 };
 
+$('btnExOff').onclick = () => { const d = dayRec(viewDate); d.exOff = !d.exOff; save(); renderAll(); };
+
 $('calPrev').onclick = () => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m - 2, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderCal(); };
 $('calNext').onclick = () => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderCal(); };
 $('calGrid').onclick = e => { const c = e.target.closest('[data-d]'); if (!c) return; calSel = c.dataset.d; renderCal(); };
@@ -897,6 +957,8 @@ $('btnSaveSet').onclick = () => {
   s.start = $('sStart').value || s.start; s.event = $('sEvent').value || s.event;
   s.height = Number($('sHeight').value) || s.height; s.w0 = Number($('sW0').value) || s.w0;
   s.wt = Number($('sWt').value) || s.wt; s.bmr = Number($('sBmr').value) || s.bmr; s.shake = Number($('sShake').value) || 0;
+  s.exDays = [...document.querySelectorAll('[data-exd]')].filter(c => c.checked).map(c => Number(c.dataset.exd));
+  s.exStart = $('sExS').value || s.exStart; s.exEnd = $('sExE').value || s.exEnd; s.calMode = $('sCalMode').value;
   document.querySelectorAll('[data-fw]').forEach(i => s.fast[Number(i.dataset.fw)] = Number(i.value) || 14);
   if (save()) { setView(viewDate); renderAll(); alert('저장했어요'); }
 };
