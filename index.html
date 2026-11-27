@@ -134,6 +134,18 @@
       <div class="muted" style="margin-top:6px">마지막 식사를 끝냈을 때 직접 눌러요. 깜빡했으면 왼쪽 칸에 실제 시각을 넣고 누르세요.</div>
       <div class="muted" id="lastFast" style="margin-top:6px"></div>
     </div>
+    <div id="fastLog" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+      <div class="muted">공복 기록 직접 입력·수정</div>
+      <div id="fastList"></div>
+      <div class="grid2">
+        <div><label>시작</label><input type="datetime-local" id="fsS"></div>
+        <div><label>끝 (첫 끼)</label><input type="datetime-local" id="fsE"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnFastSave" class="grow">공복 기록 저장</button>
+        <button id="btnFastEditCancel" class="line sm" style="display:none">수정 취소</button>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -166,6 +178,7 @@
     </div>
     <div class="row" style="margin-top:8px">
       <button id="btnAddMeal" class="grow">추가</button>
+      <button class="line sm" id="btnMealCancel" style="display:none">수정 취소</button>
       <button class="ghost" id="btnShake">+ 쉐이크</button>
     </div>
     <div id="mealList" style="margin-top:8px"></div>
@@ -181,9 +194,21 @@
       <div id="wLvBox" style="display:none"><label>강도</label>
         <select id="wLv"><option value="light">가볍게</option><option value="mid" selected>보통</option><option value="hard">땀 많이</option></select></div>
     </div>
-    <div class="row" style="margin-top:10px"><button id="btnAddWork" class="grow">운동 기록</button></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnAddWork" class="grow">운동 기록</button>
+      <button class="line sm" id="btnWorkCancel" style="display:none">수정 취소</button>
+    </div>
     <div class="muted" id="burnNote" style="margin-top:6px"></div>
     <div id="workList" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="cardWeight">
+    <h2>이 날 체중</h2>
+    <div class="row">
+      <input id="dwVal" type="number" step="0.1" inputmode="decimal" placeholder="kg" style="width:120px">
+      <button id="btnDw">저장</button>
+    </div>
+    <div class="muted" style="margin-top:6px">비우고 저장하면 그날 체중 기록이 지워져요. 둘레와 사진은 몸 기록 탭에서 입력해요.</div>
   </div>
 </section>
 
@@ -301,6 +326,7 @@ const KEY = 'daeun-diet-v2';
 const SNAP = 'daeun-diet-v2-snaps';
 // 수정할 때마다 맨 위에 항목을 더하고 APP_VERSION을 올린다 (데이터 키는 그대로라 기록은 유지된다)
 const CHANGELOG = [
+  ['2.5', '2026-11-28', '지난 날 기록 수정: 식단·운동 수정 버튼, 공복 시작·끝 직접 입력과 수정·삭제, 그날 체중 입력'],
   ['2.4', '2026-11-28', '새 버전 자동 확인: 앱을 열 때와 다시 돌아올 때 최신 버전을 확인하고, 새 버전이 있으면 위쪽에 업데이트 버튼 표시'],
   ['2.3', '2026-11-28', '날짜 슬라이드(오늘 화면), 달력(기초대사량 대비 섭취량·체중 변화), 화면 꽉 채우기와 확대 방지, 하루 1회 자동 저장본과 백업 알림'],
   ['2.2', '2026-11-28', '인터넷 공개용: 키·체중·행사일 기본값을 지우고 처음 열 때 직접 입력하는 설정 화면 추가'],
@@ -341,6 +367,7 @@ const getDay = k => S.days[k] || { meals: [], works: [] };
 function dayRec(k) { if (!S.days[k]) S.days[k] = { meals: [], works: [] }; return S.days[k]; }
 
 let viewDate = todayStr();
+let editMealIdx = null, editWorkIdx = null, editFastIdx = null;
 let calMonth = todayStr().slice(0, 7), calSel = null;
 
 /* 플랜 계산 */
@@ -417,7 +444,7 @@ function daySummary(k) {
 }
 
 /* 렌더: 오늘 */
-function openFast() { const f = S.fasts[S.fasts.length - 1]; return f && !f.e ? f : null; }
+function openFast() { return S.fasts.find(f => !f.e) || null; }
 function renderToday() {
   const real = todayStr(), t = viewDate, isT = t === real, fut = t > real, p = planInfo(t), pr = planInfo(real), d = getDay(t);
   const dd = pr.phase === 'before' ? `시작까지 ${-pr.diff}일` : pr.phase === 'after' ? '행사 끝' : pr.toEvent === 0 ? 'D-DAY' : `D-${pr.toEvent}`;
@@ -480,13 +507,38 @@ function renderToday() {
   $('cardWork').style.display = fut ? 'none' : '';
   $('mealList').innerHTML = d.meals.length ? d.meals.map((m, i) =>
     `<div class="item"><div>${esc(m.name)}<div class="muted">${clock(m.t)}${m.prot ? ` · 단백질 ${esc(m.prot)}g` : ''}</div></div>
-     <div class="row"><b>${esc(m.kcal)}kcal</b><button class="line sm" data-del="${i}">삭제</button></div></div>`).join('')
+     <div class="row"><b>${esc(m.kcal)}kcal</b><button class="ghost sm" data-edit="${i}">수정</button><button class="line sm" data-del="${i}">삭제</button></div></div>`).join('')
     : '<div class="muted">아직 기록이 없어요</div>';
   $('workList').innerHTML = d.works.length ? d.works.map((x, i) =>
     `<div class="item"><div>${x.type === 'run' ? '러닝' : '춤추기'} ${esc(x.min)}분${x.type === 'run' && Number(x.km) > 0 ? ` · ${esc(x.km)}km` : ''}${x.type === 'dance' ? ` · ${{ light: '가볍게', mid: '보통', hard: '땀 많이' }[x.level]}` : ''}
-     <div class="muted">약 ${burnKcal(x)}kcal 소비 (추정)</div></div><button class="line sm" data-delw="${i}">삭제</button></div>`).join('')
+     <div class="muted">약 ${burnKcal(x)}kcal 소비 (추정)</div></div><div class="row"><button class="ghost sm" data-editw="${i}">수정</button><button class="line sm" data-delw="${i}">삭제</button></div></div>`).join('')
     : '<div class="muted">아직 기록이 없어요</div>';
   $('burnNote').textContent = `소비 칼로리는 현재 체중 ${curWeight()}kg 기준 추정값이에요.`;
+
+  $('btnAddMeal').textContent = editMealIdx != null ? '수정 저장' : '추가';
+  $('btnMealCancel').style.display = editMealIdx != null ? '' : 'none';
+  $('btnAddWork').textContent = editWorkIdx != null ? '수정 저장' : '운동 기록';
+  $('btnWorkCancel').style.display = editWorkIdx != null ? '' : 'none';
+  $('cardWeight').style.display = fut ? 'none' : '';
+  if (document.activeElement !== $('dwVal')) { const wv = weightOn(t); $('dwVal').value = wv == null ? '' : wv; }
+  renderFastLog(t, fut);
+}
+const dtl = ms => { const d = new Date(ms); return `${dstr(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtDT = ms => { const d = new Date(ms); return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${clock(ms)}`; };
+function renderFastLog(t, fut) {
+  $('fastLog').style.display = fut ? 'none' : '';
+  if (fut) return;
+  const items = S.fasts.map((f, i) => ({ f, i })).filter(({ f }) => f.e && dstr(new Date(f.e)) === t);
+  $('fastList').innerHTML = items.length ? items.map(({ f, i }) =>
+    `<div class="item"><div>${fmtDT(f.s)} → ${fmtDT(f.e)}<div class="muted">${hm(f.e - f.s)}</div></div>
+     <div class="row"><button class="ghost sm" data-fedit="${i}">수정</button><button class="line sm" data-fdel="${i}">삭제</button></div></div>`).join('')
+    : '<div class="muted">이 날 끝난 공복 기록이 없어요</div>';
+  $('btnFastEditCancel').style.display = editFastIdx != null ? '' : 'none';
+  $('btnFastSave').textContent = editFastIdx != null ? '수정 저장' : '공복 기록 저장';
+  if (editFastIdx == null && !$('fsS').value && !$('fsE').value) {
+    $('fsS').value = dtl(parse(addDays(t, -1)).getTime() + 20 * 3600000);
+    $('fsE').value = dtl(parse(t).getTime() + firstMealHour(fastHoursFor(t)) * 3600000);
+  }
 }
 
 /* 렌더: 달력 */
@@ -671,7 +723,12 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => goTab(b.d
 
 function setView(k) {
   const lo = S.settings.start, hi = S.settings.event;
-  viewDate = k < lo ? lo : k > hi ? hi : k; renderToday();
+  viewDate = k < lo ? lo : k > hi ? hi : k;
+  resetEdits(); renderToday();
+}
+function resetEdits() {
+  editMealIdx = editWorkIdx = editFastIdx = null;
+  ['mName', 'mKcal', 'mProt', 'wMin', 'wKm', 'fsS', 'fsE'].forEach(id => $(id).value = '');
 }
 $('dayPrev').onclick = () => setView(addDays(viewDate, -1));
 $('dayNext').onclick = () => setView(addDays(viewDate, 1));
@@ -707,7 +764,27 @@ $('btnFastEnd').onclick = () => {
   if (e <= f.s) { alert('공복 시작보다 늦은 시각이어야 해요'); return; }
   f.e = e; $('fastTime').value = ''; save(); renderAll();
 };
-$('btnFastCancel').onclick = () => { if (openFast() && confirm('진행 중인 공복 기록을 취소할까요?')) { S.fasts.pop(); save(); renderAll(); } };
+$('btnFastCancel').onclick = () => { const f = openFast(); if (f && confirm('진행 중인 공복 기록을 취소할까요?')) { S.fasts.splice(S.fasts.indexOf(f), 1); save(); renderAll(); } };
+
+$('btnFastSave').onclick = () => {
+  if (!$('fsS').value || !$('fsE').value) { alert('시작과 끝 시각을 모두 입력해 주세요'); return; }
+  const s = new Date($('fsS').value).getTime(), e = new Date($('fsE').value).getTime();
+  if (!(e > s)) { alert('끝 시각이 시작보다 늦어야 해요'); return; }
+  if (e > Date.now()) { alert('끝 시각이 지금보다 미래예요. 아직 진행 중이면 위의 "공복 시작" 버튼을 쓰세요'); return; }
+  if (editFastIdx != null) S.fasts[editFastIdx] = { s, e }; else S.fasts.push({ s, e });
+  S.fasts.sort((a, b) => a.s - b.s);
+  editFastIdx = null; $('fsS').value = ''; $('fsE').value = '';
+  save(); renderAll();
+};
+$('btnFastEditCancel').onclick = () => { editFastIdx = null; $('fsS').value = ''; $('fsE').value = ''; renderToday(); };
+$('fastList').onclick = e => {
+  const ed = e.target.dataset.fedit, del = e.target.dataset.fdel;
+  if (ed != null) { const f = S.fasts[Number(ed)]; if (!f) return; editFastIdx = Number(ed); $('fsS').value = dtl(f.s); $('fsE').value = dtl(f.e); renderToday(); }
+  else if (del != null) {
+    if (!confirm('이 공복 기록을 삭제할까요?')) return;
+    S.fasts.splice(Number(del), 1); editFastIdx = null; $('fsS').value = ''; $('fsE').value = ''; save(); renderAll();
+  }
+};
 
 $('menuToday').onclick = e => {
   const k = e.target.dataset.eat; if (!k) return;
@@ -716,11 +793,23 @@ $('menuToday').onclick = e => {
 $('btnAddMeal').onclick = () => {
   const name = $('mName').value.trim(), kcal = $('mKcal').value;
   if (!name || kcal === '' || !(Number(kcal) >= 0)) { alert('음식 이름과 kcal를 입력해 주세요'); return; }
-  dayRec(viewDate).meals.push({ name, kcal: Number(kcal), prot: $('mProt').value === '' ? 0 : Number($('mProt').value), t: stamp() });
-  $('mName').value = ''; $('mKcal').value = ''; $('mProt').value = ''; save(); renderAll();
+  const prot = $('mProt').value === '' ? 0 : Number($('mProt').value), meals = dayRec(viewDate).meals;
+  if (editMealIdx != null && meals[editMealIdx]) Object.assign(meals[editMealIdx], { name, kcal: Number(kcal), prot });
+  else meals.push({ name, kcal: Number(kcal), prot, t: stamp() });
+  editMealIdx = null; $('mName').value = ''; $('mKcal').value = ''; $('mProt').value = ''; save(); renderAll();
 };
+$('btnMealCancel').onclick = () => { editMealIdx = null; $('mName').value = ''; $('mKcal').value = ''; $('mProt').value = ''; renderToday(); };
 $('btnShake').onclick = () => { dayRec(viewDate).meals.push({ name: '단백질쉐이크', kcal: Number(S.settings.shake), prot: 24, t: stamp() }); save(); renderAll(); };
-$('mealList').onclick = e => { const i = e.target.dataset.del; if (i == null) return; dayRec(viewDate).meals.splice(Number(i), 1); save(); renderAll(); };
+$('mealList').onclick = e => {
+  const del = e.target.dataset.del, ed = e.target.dataset.edit;
+  if (ed != null) {
+    const m = getDay(viewDate).meals[Number(ed)]; if (!m) return;
+    editMealIdx = Number(ed); $('mName').value = m.name; $('mKcal').value = m.kcal; $('mProt').value = m.prot || '';
+    renderToday(); $('mName').focus();
+  } else if (del != null) {
+    dayRec(viewDate).meals.splice(Number(del), 1); editMealIdx = null; save(); renderAll();
+  }
+};
 
 $('wType').onchange = () => {
   const run = $('wType').value === 'run';
@@ -730,10 +819,34 @@ $('btnAddWork').onclick = () => {
   const min = Number($('wMin').value);
   if (!(min > 0)) { alert('운동 시간(분)을 입력해 주세요'); return; }
   const type = $('wType').value;
-  dayRec(viewDate).works.push({ type, min, km: type === 'run' ? Number($('wKm').value) || 0 : 0, level: $('wLv').value, t: stamp() });
-  $('wMin').value = ''; $('wKm').value = ''; save(); renderAll();
+  const rec = { type, min, km: type === 'run' ? Number($('wKm').value) || 0 : 0, level: $('wLv').value }, works = dayRec(viewDate).works;
+  if (editWorkIdx != null && works[editWorkIdx]) Object.assign(works[editWorkIdx], rec);
+  else works.push({ ...rec, t: stamp() });
+  editWorkIdx = null; $('wMin').value = ''; $('wKm').value = ''; save(); renderAll();
 };
-$('workList').onclick = e => { const i = e.target.dataset.delw; if (i == null) return; dayRec(viewDate).works.splice(Number(i), 1); save(); renderAll(); };
+$('btnWorkCancel').onclick = () => { editWorkIdx = null; $('wMin').value = ''; $('wKm').value = ''; renderToday(); };
+$('workList').onclick = e => {
+  const del = e.target.dataset.delw, ed = e.target.dataset.editw;
+  if (ed != null) {
+    const x = getDay(viewDate).works[Number(ed)]; if (!x) return;
+    editWorkIdx = Number(ed); $('wType').value = x.type; $('wType').onchange();
+    $('wMin').value = x.min; $('wKm').value = x.km || ''; $('wLv').value = x.level || 'mid';
+    renderToday(); $('wMin').focus();
+  } else if (del != null) {
+    dayRec(viewDate).works.splice(Number(del), 1); editWorkIdx = null; save(); renderAll();
+  }
+};
+$('btnDw').onclick = () => {
+  const v = $('dwVal').value, i = S.body.findIndex(b => b.date === viewDate);
+  if (v === '') {
+    if (i < 0) return;
+    S.body[i].weight = '';
+    if (!['chest', 'waist', 'arm', 'thigh', 'hip'].some(k => S.body[i][k] !== '' && S.body[i][k] != null)) S.body.splice(i, 1);
+  } else if (!(Number(v) > 0)) { alert('체중을 숫자로 입력해 주세요'); return; }
+  else if (i >= 0) S.body[i].weight = v;
+  else S.body.push({ date: viewDate, weight: v, chest: '', waist: '', arm: '', thigh: '', hip: '' });
+  save(); renderAll();
+};
 
 $('calPrev').onclick = () => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m - 2, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderCal(); };
 $('calNext').onclick = () => { const [y, m] = calMonth.split('-').map(Number); const d = new Date(y, m, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; renderCal(); };
