@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="D-day 다이어트">
+<meta name="theme-color" content="#e0707f">
+<meta name="robots" content="noindex,nofollow">
+<title>다은 D-day 다이어트</title>
+<style>
+  :root { --bg:#faf7f5; --card:#fff; --ink:#2b2b2b; --sub:#8a8a8a; --pt:#e0707f; --pt2:#fbe3e6; --ok:#4f9d78; --warn:#d98a2b; --line:#eee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; background:var(--bg); color:var(--ink); padding-bottom:76px; }
+  header { padding:18px 16px 4px; max-width:560px; margin:0 auto; }
+  header h1 { margin:0; font-size:20px; }
+  header .sub { color:var(--sub); font-size:13px; margin-top:4px; }
+  main { padding:8px 14px 20px; max-width:560px; margin:0 auto; }
+  .card { background:var(--card); border-radius:16px; padding:14px; margin:10px 0; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+  .card h2 { margin:0 0 10px; font-size:15px; }
+  .big { font-size:30px; font-weight:700; }
+  .muted { color:var(--sub); font-size:13px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .row > * { flex:0 0 auto; }
+  .grow { flex:1 1 auto !important; }
+  button { border:0; border-radius:12px; padding:10px 14px; font-size:14px; background:var(--pt); color:#fff; cursor:pointer; }
+  button.ghost { background:var(--pt2); color:var(--pt); }
+  button.line { background:#fff; color:var(--ink); border:1px solid #ddd; }
+  button.sm { padding:6px 10px; font-size:12px; }
+  input, select { font-size:15px; padding:9px 10px; border:1px solid #ddd; border-radius:10px; background:#fff; width:100%; }
+  input[type=checkbox] { width:auto; }
+  label { font-size:12px; color:var(--sub); display:block; margin:8px 0 3px; }
+  .bar { height:12px; background:var(--line); border-radius:8px; overflow:hidden; margin:8px 0 4px; }
+  .bar > div { height:100%; background:var(--pt); width:0; transition:width .3s; }
+  .bar.ok > div { background:var(--ok); }
+  .item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); gap:8px; }
+  .item:last-child { border-bottom:0; }
+  .tag { font-size:11px; padding:2px 7px; border-radius:8px; background:var(--pt2); color:var(--pt); margin-left:4px; }
+  .tag.g { background:#e3f3ea; color:var(--ok); }
+  .tag.w { background:#fbefdc; color:var(--warn); }
+  nav { position:fixed; bottom:0; left:0; right:0; background:#fff; display:flex; border-top:1px solid var(--line); }
+  nav button { flex:1; background:none; color:var(--sub); border-radius:0; padding:14px 0; font-size:13px; }
+  nav button.act { color:var(--pt); font-weight:700; }
+  .tab { display:none; } .tab.act { display:block; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .photos { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .photos img { width:100%; border-radius:10px; aspect-ratio:3/4; object-fit:cover; }
+  svg text { font-size:10px; fill:#999; }
+  .note { background:#fff8e8; border-radius:10px; padding:8px 10px; font-size:13px; margin-top:8px; line-height:1.5; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.now td { background:var(--pt2); }
+</style>
+</head>
+<body>
+<div id="setup" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto">
+  <main>
+    <div class="card" style="margin-top:24px">
+      <h2>처음 설정</h2>
+      <div class="muted">입력한 값은 이 폰(브라우저)에만 저장되고, 인터넷에 올라가지 않아요.</div>
+      <div class="grid2">
+        <div><label>시작일</label><input type="date" id="setStart"></div>
+        <div><label>행사일</label><input type="date" id="setEvent"></div>
+        <div><label>키 (cm)</label><input type="number" id="setHeight" inputmode="decimal"></div>
+        <div><label>현재 체중 (kg)</label><input type="number" step="0.1" id="setW0" inputmode="decimal"></div>
+        <div><label>목표 체중 (kg)</label><input type="number" step="0.1" id="setWt" inputmode="decimal"></div>
+        <div><label>기초대사량 (kcal)</label><input type="number" id="setBmr" inputmode="numeric"></div>
+      </div>
+      <div class="muted" style="margin-top:6px">기초대사량은 건강검진 인바디 수치가 있으면 그 값을 넣으세요. 모르면 1450 그대로 두세요. 목표 체중은 주 0.5~0.9kg 속도로 잡는 걸 권해요.</div>
+      <div class="row" style="margin-top:12px"><button id="btnSetup" class="grow">시작하기</button></div>
+    </div>
+  </main>
+</div>
+<header>
+  <h1 id="hTitle">D-day 다이어트</h1>
+  <div class="sub" id="hSub"></div>
+</header>
+<main>
+
+<!-- 오늘 -->
+<section class="tab act" id="tab-today">
+  <div class="card">
+    <h2>공복</h2>
+    <div class="big" id="fastElapsed">-</div>
+    <div class="muted" id="fastGoal"></div>
+    <div class="bar" id="fastBarWrap"><div id="fastBar"></div></div>
+    <div class="muted" id="fastTimes"></div>
+    <div class="row" style="margin-top:8px">
+      <input type="time" id="fastTime" style="width:120px" title="비우면 지금 시각">
+      <button id="btnFastStart">공복 시작</button>
+      <button id="btnFastEnd" class="ghost">첫 끼 (공복 끝)</button>
+      <button id="btnFastCancel" class="line sm">시작 취소</button>
+    </div>
+    <div class="muted" style="margin-top:6px">마지막 식사를 끝냈을 때 직접 눌러요. 누르는 걸 깜빡했으면 왼쪽 칸에 실제 시각을 넣고 누르세요.</div>
+    <div class="muted" id="lastFast" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <h2>오늘 운동 계획</h2>
+    <div id="workoutPlan"></div>
+  </div>
+
+  <div class="card">
+    <h2>오늘 칼로리</h2>
+    <div class="big"><span id="kcalNow">0</span> <span class="muted">/ <span id="kcalGoal">0</span> kcal</span></div>
+    <div class="bar" id="kcalWrap"><div id="kcalBar"></div></div>
+    <div class="muted" id="kcalHint"></div>
+    <div class="muted" id="protHint" style="margin-top:4px"></div>
+  </div>
+
+  <div class="card">
+    <h2>오늘 추천 식단</h2>
+    <div class="muted" id="mealTimes"></div>
+    <div id="menuToday"></div>
+    <div class="muted" style="margin-top:6px">부족한 kcal는 바나나 90, 견과 한 줌 60, 삶은 계란 1개 75, 그릭요거트 100g 90 중에서 채워요.</div>
+  </div>
+
+  <div class="card">
+    <h2>식단 기록</h2>
+    <div class="row">
+      <input class="grow" id="mName" placeholder="음식 이름">
+      <input id="mKcal" type="number" inputmode="numeric" placeholder="kcal" style="width:80px">
+      <input id="mProt" type="number" inputmode="numeric" placeholder="단백질g" style="width:90px">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="btnAddMeal" class="grow">추가</button>
+      <button class="ghost" id="btnShake">+ 쉐이크</button>
+    </div>
+    <div id="mealList" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>운동 기록</h2>
+    <div class="grid2">
+      <div><label>종류</label>
+        <select id="wType"><option value="run">러닝</option><option value="dance">춤추기</option></select></div>
+      <div><label>시간 (분)</label><input type="number" id="wMin" inputmode="numeric"></div>
+      <div id="wKmBox"><label>거리 (km, 모르면 비움)</label><input type="number" step="0.1" id="wKm"></div>
+      <div id="wLvBox" style="display:none"><label>강도</label>
+        <select id="wLv"><option value="light">가볍게</option><option value="mid" selected>보통</option><option value="hard">땀 많이</option></select></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="btnAddWork" class="grow">운동 기록</button></div>
+    <div class="muted" id="burnNote" style="margin-top:6px"></div>
+    <div id="workList" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- 플랜 -->
+<section class="tab" id="tab-plan">
+  <div class="card">
+    <h2>목표</h2>
+    <div id="goalText"></div>
+  </div>
+  <div class="card">
+    <h2>주차별 공복·식사 시간</h2>
+    <div id="weekTable"></div>
+  </div>
+  <div class="card">
+    <h2>운동표</h2>
+    <div id="workTable"></div>
+  </div>
+  <div class="card">
+    <h2>식단표 (요일별)</h2>
+    <div id="menuTable"></div>
+  </div>
+  <div class="card">
+    <h2>지킬 것</h2>
+    <div class="note">
+      - 칼로리는 기초대사량 아래로 내리지 않아요.<br>
+      - 운동한 날은 소비한 칼로리의 절반만 더 먹어요(최대 300).<br>
+      - 단백질은 체중 1kg당 1.4g이 목표예요.<br>
+      - 어지럽거나 심한 두통, 생리 불규칙이 생기면 공복을 줄이거나 쉬어요. 계속되면 상담하세요.<br>
+      - 행사 주(마지막 주)는 공복을 줄이고 잠과 컨디션을 우선해요.
+    </div>
+  </div>
+</section>
+
+<!-- 몸 기록 -->
+<section class="tab" id="tab-body">
+  <div class="card">
+    <h2>몸 기록</h2>
+    <label>날짜</label><input type="date" id="bDate">
+    <div class="grid2">
+      <div><label>체중 (kg)</label><input type="number" step="0.1" id="bWeight"></div>
+      <div><label>가슴 (cm)</label><input type="number" step="0.1" id="bChest"></div>
+      <div><label>허리 (cm)</label><input type="number" step="0.1" id="bWaist"></div>
+      <div><label>팔 (cm)</label><input type="number" step="0.1" id="bArm"></div>
+      <div><label>허벅지 (cm)</label><input type="number" step="0.1" id="bThigh"></div>
+      <div><label>엉덩이 (cm)</label><input type="number" step="0.1" id="bHip"></div>
+    </div>
+    <label>눈바디 사진 (선택)</label><input type="file" accept="image/*" id="bPhoto">
+    <div class="row" style="margin-top:10px"><button id="btnSaveBody" class="grow">저장</button></div>
+  </div>
+  <div class="card"><h2>체중 추이</h2><div id="chart"></div></div>
+  <div class="card"><h2>기록</h2><div id="bodyList"></div></div>
+  <div class="card"><h2>눈바디</h2><div class="photos" id="photoList"></div></div>
+</section>
+
+<!-- 돌아보기 -->
+<section class="tab" id="tab-review">
+  <div class="card"><h2>최근 7일</h2><div id="weekList"></div></div>
+</section>
+
+<!-- 설정 -->
+<section class="tab" id="tab-set">
+  <div class="card">
+    <h2>기본 설정</h2>
+    <label>시작일</label><input type="date" id="sStart">
+    <label>행사일</label><input type="date" id="sEvent">
+    <div class="grid2">
+      <div><label>키 (cm)</label><input type="number" id="sHeight"></div>
+      <div><label>시작 체중 (kg)</label><input type="number" step="0.1" id="sW0"></div>
+      <div><label>목표 체중 (kg)</label><input type="number" step="0.1" id="sWt"></div>
+      <div><label>기초대사량 (kcal)</label><input type="number" id="sBmr"></div>
+    </div>
+    <div class="muted" style="margin-top:6px">기초대사량 1450은 키·체중으로 짐작한 값이에요. 건강검진 인바디 수치가 있으면 그 값으로 바꾸세요.</div>
+    <label>쉐이크 칼로리 (kcal)</label><input type="number" id="sShake">
+  </div>
+  <div class="card">
+    <h2>주차별 공복 시간 (시간)</h2>
+    <div class="grid2" id="fastWeeks"></div>
+  </div>
+  <div class="card"><button id="btnSaveSet" style="width:100%">설정 저장</button></div>
+  <div class="card"><h2>버전</h2><div id="verInfo"></div></div>
+  <div class="card">
+    <h2>데이터 백업</h2>
+    <div class="muted">이 앱의 데이터는 이 브라우저에만 저장됩니다. 가끔 내려받아 두세요.</div>
+    <div class="row" style="margin-top:8px">
+      <button class="line" id="btnExport">내려받기</button>
+      <button class="line" id="btnImport">불러오기</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+    </div>
+  </div>
+</section>
+<div class="muted" id="verFoot" style="text-align:center;padding:6px 0 14px"></div>
+</main>
+
+<nav>
+  <button class="act" data-tab="today">오늘</button>
+  <button data-tab="plan">플랜</button>
+  <button data-tab="body">몸 기록</button>
+  <button data-tab="review">돌아보기</button>
+  <button data-tab="set">설정</button>
+</nav>
+
+<script>
+const KEY = 'daeun-diet-v2';
+// 수정할 때마다 맨 위에 항목을 더하고 APP_VERSION을 올린다 (데이터 키는 그대로라 기록은 유지된다)
+const CHANGELOG = [
+  ['2.2', '2026-11-28', '인터넷 공개용: 키·체중·행사일 기본값을 지우고 처음 열 때 직접 입력하는 설정 화면 추가'],
+  ['2.1', '2026-11-28', '버전 표시와 변경 이력 추가, 목표 속도가 너무 빠르면 경고 표시, 홈 화면 추가용 설정'],
+  ['2.0', '2026-11-27', '행사 D-day 버전: 공복·식단·운동(러닝, 춤추기) 기록, 플랜 탭, 체중 목표 경로']
+];
+const APP_VERSION = CHANGELOG[0][0];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => dstr(new Date());
+const parse = s => new Date(s + 'T00:00:00');
+const DAY = 86400000;
+const clock = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function hm(ms) { const m = Math.max(0, Math.floor(ms / 60000)); return `${Math.floor(m / 60)}시간 ${pad(m % 60)}분`; }
+
+const DEFAULT = {
+  settings: { start: '', event: '', height: '', w0: '', wt: '', bmr: 1450, shake: 130,
+              fast: [14, 14, 16, 16, 16, 14] },
+  fasts: [], days: {}, body: [], photos: []
+};
+let S = load();
+function load() {
+  try {
+    const r = JSON.parse(localStorage.getItem(KEY));
+    if (r) return { ...DEFAULT, ...r, settings: { ...DEFAULT.settings, ...r.settings } };
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT));
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+  catch (e) { alert('저장 공간이 가득 찼어요. 백업을 내려받고 사진을 정리해 주세요.'); return false; }
+}
+function dayRec(k = todayStr()) {
+  if (!S.days[k]) S.days[k] = { meals: [], works: [] };
+  return S.days[k];
+}
+
+/* 플랜 계산 */
+function planInfo(dateStr) {
+  const diff = Math.round((parse(dateStr) - parse(S.settings.start)) / DAY);
+  const toEvent = Math.round((parse(S.settings.event) - parse(dateStr)) / DAY);
+  if (diff < 0) return { phase: 'before', toEvent, diff };
+  if (toEvent < 0) return { phase: 'after', toEvent, diff };
+  if (toEvent === 0) return { phase: 'event', toEvent, diff, week: Math.floor(diff / 7) + 1 };
+  return { phase: 'run', toEvent, diff, week: Math.floor(diff / 7) + 1, dayNo: diff + 1 };
+}
+function fastHoursFor(dateStr) {
+  const p = planInfo(dateStr);
+  if (p.phase === 'event' || p.phase === 'after') return 12;
+  if (p.phase === 'before') return Number(S.settings.fast[0]) || 14;
+  return Number(S.settings.fast[Math.min(p.week, S.settings.fast.length) - 1]) || 14;
+}
+const firstMealHour = h => ((20 + h) % 24);           // 마지막 식사 20시 기준
+const curWeight = () => {
+  const b = [...S.body].filter(x => x.weight !== '' && x.weight != null).sort((a, c) => a.date.localeCompare(c.date));
+  return b.length ? Number(b[b.length - 1].weight) : Number(S.settings.w0);
+};
+
+/* 식단 / 운동 데이터 */
+const M = {
+  L1: { n: '닭가슴살 현미 비빔밥 (현미밥 200g, 닭 100g, 나물, 계란후라이)', k: 550, p: 42 },
+  L2: { n: '연어 포케볼 (현미밥 150g, 연어 100g, 채소, 아보카도)', k: 550, p: 32 },
+  L3: { n: '두부 계란 덮밥 (현미밥 200g, 두부 150g, 계란 2)', k: 600, p: 38 },
+  L4: { n: '소고기 우둔 샐러드 + 고구마 1개 + 계란 1', k: 525, p: 40 },
+  L5: { n: '닭가슴살 통밀 샌드 + 그릭요거트 100g', k: 525, p: 48 },
+  L6: { n: '도시락 (현미밥 150g, 닭가슴살 100g, 삶은 계란 2, 채소)', k: 520, p: 55 },
+  S:  { n: '단백질쉐이크 + 사과 반 개 + 아몬드', k: 220, p: 27 },
+  D1: { n: '연어 150g 구이 + 고구마 1개 + 샐러드', k: 590, p: 36 },
+  D2: { n: '닭가슴살 스테이크 150g + 현미밥 150g + 구운 채소 + 계란 1', k: 570, p: 44 },
+  D3: { n: '소불고기 120g + 현미밥 150g + 쌈채소 + 계란찜', k: 590, p: 44 },
+  D4: { n: '두부스테이크 200g + 닭가슴살 100g + 현미밥 100g + 샐러드', k: 530, p: 45 },
+  D5: { n: '통밀파스타 70g + 닭가슴살 100g + 토마토소스 + 요거트 100g', k: 570, p: 44 },
+  D6: { n: '편의점 조합 (삶은 계란 2, 닭가슴살, 샐러드, 고구마, 무가당 요거트)', k: 600, p: 42 }
+};
+// 요일(0=일): [첫 끼, 마지막 끼]
+const MENU = { 0: ['L6', 'D6'], 1: ['L1', 'D2'], 2: ['L2', 'D1'], 3: ['L3', 'D3'], 4: ['L4', 'D4'], 5: ['L5', 'D5'], 6: ['L6', 'D6'] };
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+function weekIdx(dateStr) { const p = planInfo(dateStr); return p.week ? Math.min(Math.floor((p.week - 1) / 2), 2) : 0; } // 0:1~2주 1:3~4주 2:5~6주
+function workoutFor(dateStr) {
+  const dow = parse(dateStr).getDay(), p = planInfo(dateStr), st = weekIdx(dateStr);
+  if (p.phase === 'event') return '행사 날: 가벼운 스트레칭만 하고 컨디션을 지켜요.';
+  if (p.phase === 'before') return '시작 전: 가볍게 걷기';
+  if (p.phase === 'after') return '행사가 지났어요. 편하게 걸으며 쉬어요.';
+  const run = ['걷기 2분 + 달리기 1분 × 8세트 (약 25분)', '가볍게 연속 20~25분', '연속 30분 또는 3km'][st];
+  const dance = ['30분', '35~40분', '40분 (땀 날 만큼)'][st];
+  if (dow === 2 || dow === 4) return `러닝: ${run}`;
+  if (dow === 3 || dow === 5) return `춤추기: ${dance}`;
+  if (dow === 1) return '휴식 (학생회 회의 날). 산책 정도만 해요.';
+  return '알바 날: 가능하면 춤 20~30분 또는 쉬는 시간에 걷기. 무리하지 않아요.';
+}
+function burnKcal(w) {
+  const wt = curWeight();
+  if (w.type === 'run') return Math.round(Number(w.km) > 0 ? wt * Number(w.km) : 9 * wt * w.min / 60);
+  const met = { light: 4, mid: 5.5, hard: 7 }[w.level] || 5.5;
+  return Math.round(met * wt * w.min / 60);
+}
+const burnOf = d => d.works.reduce((a, w) => a + burnKcal(w), 0);
+const kcalSum = d => d.meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
+const protSum = d => d.meals.reduce((a, m) => a + (Number(m.prot) || 0), 0);
+const kcalGoal = d => Number(S.settings.bmr) + Math.min(300, Math.round(burnOf(d) / 2));
+
+/* 렌더: 오늘 */
+function openFast() { const f = S.fasts[S.fasts.length - 1]; return f && !f.e ? f : null; }
+function renderToday() {
+  const t = todayStr(), p = planInfo(t), d = dayRec(t);
+  const dd = p.phase === 'before' ? `시작까지 ${-p.diff}일` : p.phase === 'after' ? '행사 끝' : p.toEvent === 0 ? 'D-DAY' : `D-${p.toEvent}`;
+  $('hTitle').textContent = `행사 ${dd}`;
+  $('hSub').textContent = p.phase === 'run' ? `${p.week}주차 · ${p.dayNo}일째 · 공복 목표 ${fastHoursFor(t)}시간 · 목표 ${S.settings.wt}kg`
+    : p.phase === 'event' ? '오늘이 행사날이에요. 가볍게, 컨디션 우선!' : `목표 ${S.settings.wt}kg`;
+
+  const f = openFast();
+  const goalH = f ? fastHoursFor(dstr(new Date(f.s + 12 * 3600000))) : fastHoursFor(t);
+  const goalMs = goalH * 3600000;
+  const last = [...S.fasts].reverse().find(x => x.e);
+  let txt = '공복을 시작하지 않았어요', pct = 0;
+  if (f) { const e = Date.now() - f.s; txt = hm(e); pct = e / goalMs * 100; }
+  $('fastElapsed').textContent = txt;
+  $('fastGoal').textContent = `목표 ${goalH}시간`;
+  $('fastBar').style.width = Math.min(100, pct) + '%';
+  $('fastBarWrap').className = 'bar' + (pct >= 100 ? ' ok' : '');
+  $('fastTimes').textContent = f ? `시작 ${clock(f.s)} → 목표 도달 ${clock(f.s + goalMs)}` : '';
+  $('btnFastStart').style.display = f ? 'none' : '';
+  $('btnFastEnd').style.display = f ? '' : 'none';
+  $('btnFastCancel').style.display = f ? '' : 'none';
+  $('lastFast').textContent = last ? `지난 공복: ${hm(last.e - last.s)} (${clock(last.s)} → ${clock(last.e)})` : '';
+
+  $('workoutPlan').textContent = workoutFor(t);
+  const first = firstMealHour(fastHoursFor(t));
+  $('mealTimes').textContent = `첫 끼 ${pad(first)}:00 이후 · 간식 16:00경 · 마지막 끼 19:00, 20:00 전에 끝내기`;
+
+  const goal = kcalGoal(d), sum = kcalSum(d), bmr = Number(S.settings.bmr), prot = protSum(d);
+  $('kcalNow').textContent = sum; $('kcalGoal').textContent = goal;
+  $('kcalBar').style.width = Math.min(100, sum / goal * 100) + '%';
+  $('kcalWrap').className = 'bar' + (sum >= bmr && sum <= goal ? ' ok' : '');
+  $('kcalHint').textContent = sum < bmr ? `기초대사량(${bmr})까지 ${bmr - sum}kcal 남음. 기초대사량 아래로는 먹지 않아요.`
+    : (sum <= goal ? `목표까지 ${goal - sum}kcal 남음` : `목표를 ${sum - goal}kcal 넘었어요`) + (burnOf(d) ? ` · 오늘 운동 소비 약 ${burnOf(d)}kcal` : '');
+  $('protHint').textContent = `단백질 ${prot}g / 목표 ${Math.round(curWeight() * 1.4)}g (기록한 것만 합산)`;
+
+  const [lk, dk] = MENU[parse(t).getDay()];
+  $('menuToday').innerHTML = [['첫 끼', lk], ['간식', 'S'], ['마지막 끼', dk]].map(([lab, k]) =>
+    `<div class="item"><div><span class="tag">${lab}</span> ${esc(M[k].n)}<div class="muted">약 ${M[k].k}kcal · 단백질 ${M[k].p}g</div></div>
+     <button class="ghost sm" data-eat="${k}">먹었어요</button></div>`).join('');
+
+  $('mealList').innerHTML = d.meals.length ? d.meals.map((m, i) =>
+    `<div class="item"><div>${esc(m.name)}<div class="muted">${clock(m.t)}${m.prot ? ` · 단백질 ${esc(m.prot)}g` : ''}</div></div>
+     <div class="row"><b>${esc(m.kcal)}kcal</b><button class="line sm" data-del="${i}">삭제</button></div></div>`).join('')
+    : '<div class="muted">아직 기록이 없어요</div>';
+
+  $('workList').innerHTML = d.works.length ? d.works.map((w, i) =>
+    `<div class="item"><div>${w.type === 'run' ? '러닝' : '춤추기'} ${esc(w.min)}분${w.type === 'run' && Number(w.km) > 0 ? ` · ${esc(w.km)}km` : ''}${w.type === 'dance' ? ` · ${{ light: '가볍게', mid: '보통', hard: '땀 많이' }[w.level]}` : ''}
+     <div class="muted">약 ${burnKcal(w)}kcal 소비 (추정)</div></div><button class="line sm" data-delw="${i}">삭제</button></div>`).join('')
+    : '<div class="muted">아직 기록이 없어요</div>';
+  $('burnNote').textContent = `소비 칼로리는 현재 체중 ${curWeight()}kg 기준 추정값이에요.`;
+}
+
+function paceNote(s) {
+  const weeks = Math.max(1, (parse(s.event) - parse(s.start)) / DAY / 7), pace = (s.w0 - s.wt) / weeks;
+  return pace > 0.9
+    ? `<div class="note">목표 속도가 주 ${pace.toFixed(2)}kg예요. 이 속도는 기초대사량(${esc(s.bmr)}kcal) 아래로 먹고 근육이 빠져야 가능해서, 이 앱은 칼로리 하한을 낮추지 않아요. 지금 계획으로는 4kg 안팎이 현실적이에요.</div>`
+    : `<br><span class="muted">주 0.5~0.9kg 범위라 현실적인 속도예요.</span>`;
+}
+/* 렌더: 플랜 */
+function renderPlan() {
+  const s = S.settings;
+  $('goalText').innerHTML = `${esc(s.start)} 시작 → ${esc(s.event)} 행사<br>체중 ${esc(s.w0)}kg → 목표 ${esc(s.wt)}kg (${(s.w0 - s.wt).toFixed(1)}kg 감량, 주 약 ${((s.w0 - s.wt) / Math.max(1, (parse(s.event) - parse(s.start)) / DAY / 7)).toFixed(2)}kg)${paceNote(s)}`;
+  const cur = planInfo(todayStr()).week;
+  let rows = '';
+  for (let i = 0; i < s.fast.length; i++) {
+    const a = new Date(parse(s.start).getTime() + i * 7 * DAY), b = new Date(a.getTime() + 6 * DAY), h = Number(s.fast[i]);
+    rows += `<tr class="${cur === i + 1 ? 'now' : ''}"><td>${i + 1}주</td><td>${a.getMonth() + 1}/${a.getDate()}~${b.getMonth() + 1}/${b.getDate()}</td><td>${h}시간</td><td>${pad(firstMealHour(h))}:00~20:00</td></tr>`;
+  }
+  $('weekTable').innerHTML = `<table><tr><th></th><th>기간</th><th>공복</th><th>식사</th></tr>${rows}</table>
+    <div class="muted" style="margin-top:6px">행사 당일은 12시간으로 가볍게 해요.</div>`;
+  const sample = d => workoutFor(d);
+  const base = s.start; // 요일별 표는 1~2주차 기준 문구를 쓰기 위해 시작일 기준 날짜로 계산
+  const days = [1, 2, 3, 4, 5, 6, 0].map(dow => {
+    const off = (dow - parse(base).getDay() + 7) % 7;
+    const dt = dstr(new Date(parse(base).getTime() + off * DAY));
+    return `<tr><td>${DOW[dow]}</td><td>${esc(sample(dt))}</td></tr>`;
+  }).join('');
+  $('workTable').innerHTML = `<table>${days}</table><div class="muted" style="margin-top:6px">위 문구는 1~2주차 기준이에요. 3~4주차에는 러닝은 연속 20~25분, 춤은 35~40분, 5~6주차에는 러닝 30분 또는 3km, 춤 40분으로 늘려요.</div>`;
+  $('menuTable').innerHTML = `<table>` + [1, 2, 3, 4, 5, 6, 0].map(dow => {
+    const [l, dn] = MENU[dow];
+    return `<tr><td>${DOW[dow]}</td><td>${esc(M[l].n)} (${M[l].k})<br>${esc(M[dn].n)} (${M[dn].k})</td></tr>`;
+  }).join('') + `</table><div class="muted" style="margin-top:6px">간식은 매일 ${esc(M.S.n)} (${M.S.k}). kcal는 대략값이라 앱에 기록하며 보정해요.</div>`;
+}
+
+/* 렌더: 몸 기록 */
+function renderBody() {
+  if (!$('bDate').value) $('bDate').value = todayStr();
+  const list = [...S.body].sort((a, b) => a.date.localeCompare(b.date));
+  $('bodyList').innerHTML = list.length ? [...list].reverse().map(b =>
+    `<div class="item"><div><b>${esc(b.date)}</b><div class="muted">${[['체중', b.weight, 'kg'], ['가슴', b.chest], ['허리', b.waist], ['팔', b.arm], ['허벅지', b.thigh], ['엉덩이', b.hip]]
+      .filter(x => x[1] !== '' && x[1] != null).map(x => `${x[0]} ${esc(x[1])}${x[2] || ''}`).join(' · ')}</div></div>
+     <button class="line sm" data-delbody="${esc(b.date)}">삭제</button></div>`).join('') : '<div class="muted">아직 기록이 없어요</div>';
+  $('photoList').innerHTML = S.photos.length ? [...S.photos].reverse().map(p =>
+    `<div><img src="${p.img}" alt="눈바디"><div class="muted" style="text-align:center">${esc(p.date)}</div></div>`).join('') : '<div class="muted">사진이 없어요</div>';
+  drawChart(list.filter(b => b.weight !== '' && b.weight != null));
+}
+function drawChart(pts) {
+  const s = S.settings, W = 320, H = 170, P = 30;
+  const t0 = parse(s.start).getTime(), t1 = parse(s.event).getTime();
+  const ws = pts.map(p => Number(p.weight)).concat([Number(s.w0), Number(s.wt)]);
+  const lo = Math.min(...ws) - 0.5, hi = Math.max(...ws) + 0.5;
+  const x = t => P + (t - t0) / (t1 - t0) * (W - P - 10);
+  const y = v => H - P - (v - lo) / (hi - lo) * (H - P * 1.5);
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const target = `<line x1="${x(t0)}" y1="${y(Number(s.w0))}" x2="${x(t1)}" y2="${y(Number(s.wt))}" stroke="#4f9d78" stroke-dasharray="4 3"/>`;
+  const path = pts.length ? pts.map((p, i) => `${i ? 'L' : 'M'}${cl(x(parse(p.date).getTime()), P, W).toFixed(1)},${y(Number(p.weight)).toFixed(1)}`).join('') : '';
+  const dots = pts.map(p => `<circle cx="${cl(x(parse(p.date).getTime()), P, W).toFixed(1)}" cy="${y(Number(p.weight)).toFixed(1)}" r="3" fill="#e0707f"/>`).join('');
+  $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%">
+    <text x="2" y="${y(hi) + 8}">${hi.toFixed(1)}</text><text x="2" y="${y(lo)}">${lo.toFixed(1)}</text>
+    <line x1="${P}" y1="${H - P}" x2="${W - 6}" y2="${H - P}" stroke="#eee"/>${target}
+    <path d="${path}" fill="none" stroke="#e0707f" stroke-width="2"/>${dots}
+    <text x="${P}" y="${H - 12}">${s.start.slice(5)}</text><text x="${W - 40}" y="${H - 12}">${s.event.slice(5)}</text></svg>
+    <div class="muted">초록 점선 = 목표 경로 (${s.w0}kg → ${s.wt}kg). 분홍 선 = 실제 기록.</div>` +
+    (pts.length ? `<div class="muted">최근 ${pts[pts.length - 1].weight}kg · 시작 대비 ${(pts[pts.length - 1].weight - s.w0).toFixed(1)}kg</div>` : '<div class="muted">체중을 기록하면 선이 그려져요</div>');
+}
+
+function renderReview() {
+  const rows = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    const k = dstr(dt), d = S.days[k];
+    const fs = S.fasts.filter(f => f.e && dstr(new Date(f.e)) === k);
+    const fTxt = fs.length ? hm(fs.map(f => f.e - f.s).reduce((a, b) => a + b, 0)) : '-';
+    if (!d && !fs.length) { rows.push(`<div class="item"><span>${k.slice(5)}(${DOW[dt.getDay()]})</span><span class="muted">기록 없음</span></div>`); continue; }
+    const w = d ? d.works.map(x => `${x.type === 'run' ? '러닝' : '춤'} ${x.min}분`).join(', ') : '';
+    rows.push(`<div class="item"><span>${k.slice(5)}(${DOW[dt.getDay()]})</span><span class="muted">공복 ${fTxt} · ${d ? kcalSum(d) : 0}kcal${w ? ' · ' + esc(w) : ''}</span></div>`);
+  }
+  $('weekList').innerHTML = rows.join('');
+}
+
+function renderSet() {
+  const s = S.settings;
+  $('sStart').value = s.start; $('sEvent').value = s.event; $('sHeight').value = s.height;
+  $('sW0').value = s.w0; $('sWt').value = s.wt; $('sBmr').value = s.bmr; $('sShake').value = s.shake;
+  $('fastWeeks').innerHTML = s.fast.map((h, i) => `<div><label>${i + 1}주차</label><input type="number" data-fw="${i}" value="${h}"></div>`).join('');
+}
+function renderAll() {
+  renderToday(); renderPlan(); renderBody(); renderReview();
+  $('verFoot').textContent = `v${APP_VERSION} · ${CHANGELOG[0][1]}`;
+  $('verInfo').innerHTML = CHANGELOG.map(c => `<div class="item"><div><b>v${esc(c[0])}</b> <span class="muted">${esc(c[1])}</span><div class="muted">${esc(c[2])}</div></div></div>`).join('');
+}
+
+/* 이벤트 */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('act', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('act', t.id === 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'set') renderSet();
+  renderAll();
+});
+function tsFromTime(v) {
+  if (!v) return Date.now();
+  const [h, m] = v.split(':').map(Number), d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1);
+  return d.getTime();
+}
+$('btnFastStart').onclick = () => { S.fasts.push({ s: tsFromTime($('fastTime').value), e: null }); $('fastTime').value = ''; save(); renderToday(); };
+$('btnFastEnd').onclick = () => {
+  const f = openFast(); if (!f) return;
+  const e = tsFromTime($('fastTime').value);
+  if (e <= f.s) { alert('공복 시작보다 늦은 시각이어야 해요'); return; }
+  f.e = e; $('fastTime').value = ''; save(); renderAll();
+};
+$('btnFastCancel').onclick = () => { if (openFast() && confirm('진행 중인 공복 기록을 취소할까요?')) { S.fasts.pop(); save(); renderToday(); } };
+
+$('menuToday').onclick = e => {
+  const k = e.target.dataset.eat; if (!k) return;
+  dayRec().meals.push({ name: M[k].n, kcal: M[k].k, prot: M[k].p, t: Date.now() }); save(); renderToday();
+};
+$('btnAddMeal').onclick = () => {
+  const name = $('mName').value.trim(), kcal = $('mKcal').value;
+  if (!name || kcal === '' || !(Number(kcal) >= 0)) { alert('음식 이름과 kcal를 입력해 주세요'); return; }
+  dayRec().meals.push({ name, kcal: Number(kcal), prot: $('mProt').value === '' ? 0 : Number($('mProt').value), t: Date.now() });
+  $('mName').value = ''; $('mKcal').value = ''; $('mProt').value = ''; save(); renderToday();
+};
+$('btnShake').onclick = () => { dayRec().meals.push({ name: '단백질쉐이크', kcal: Number(S.settings.shake), prot: 24, t: Date.now() }); save(); renderToday(); };
+$('mealList').onclick = e => { const i = e.target.dataset.del; if (i == null) return; dayRec().meals.splice(Number(i), 1); save(); renderToday(); };
+
+$('wType').onchange = () => {
+  const run = $('wType').value === 'run';
+  $('wKmBox').style.display = run ? '' : 'none'; $('wLvBox').style.display = run ? 'none' : '';
+};
+$('btnAddWork').onclick = () => {
+  const min = Number($('wMin').value);
+  if (!(min > 0)) { alert('운동 시간(분)을 입력해 주세요'); return; }
+  const type = $('wType').value;
+  dayRec().works.push({ type, min, km: type === 'run' ? Number($('wKm').value) || 0 : 0, level: $('wLv').value, t: Date.now() });
+  $('wMin').value = ''; $('wKm').value = ''; save(); renderToday();
+};
+$('workList').onclick = e => { const i = e.target.dataset.delw; if (i == null) return; dayRec().works.splice(Number(i), 1); save(); renderToday(); };
+
+$('btnSaveBody').onclick = async () => {
+  const date = $('bDate').value; if (!date) return;
+  const rec = { date, weight: $('bWeight').value, chest: $('bChest').value, waist: $('bWaist').value, arm: $('bArm').value, thigh: $('bThigh').value, hip: $('bHip').value };
+  const f = $('bPhoto').files[0];
+  if (Object.values(rec).slice(1).every(v => v === '') && !f) { alert('기록할 값을 하나 이상 넣어 주세요'); return; }
+  const i = S.body.findIndex(b => b.date === date);
+  const filled = Object.fromEntries(Object.entries(rec).filter(([k, v]) => k === 'date' || v !== ''));
+  if (i >= 0) S.body[i] = { ...S.body[i], ...filled }; else S.body.push(rec);
+  if (f) {
+    try { S.photos.push({ date, img: await shrink(f) }); }
+    catch (e) { alert('사진을 저장하지 못했어요. 수치만 저장합니다.'); }
+  }
+  save();
+  ['bWeight', 'bChest', 'bWaist', 'bArm', 'bThigh', 'bHip', 'bPhoto'].forEach(id => $(id).value = '');
+  renderAll();
+};
+$('bodyList').onclick = e => {
+  const d = e.target.dataset.delbody; if (!d) return;
+  if (!confirm(`${d} 기록을 삭제할까요?`)) return;
+  S.body = S.body.filter(b => b.date !== d); save(); renderAll();
+};
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const r = Math.min(1, 600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = img.width * r; c.height = img.height * r;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.6));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+
+$('btnSaveSet').onclick = () => {
+  const s = S.settings;
+  s.start = $('sStart').value || s.start; s.event = $('sEvent').value || s.event;
+  s.height = Number($('sHeight').value) || s.height; s.w0 = Number($('sW0').value) || s.w0;
+  s.wt = Number($('sWt').value) || s.wt; s.bmr = Number($('sBmr').value) || s.bmr; s.shake = Number($('sShake').value) || 0;
+  document.querySelectorAll('[data-fw]').forEach(i => s.fast[Number(i.dataset.fw)] = Number(i.value) || 14);
+  if (save()) { renderAll(); alert('저장했어요'); }
+};
+$('btnExport').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+  a.download = `다이어트백업_${todayStr()}.json`; a.click();
+};
+$('btnImport').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const r = JSON.parse(await f.text());
+    if (!r.settings || !r.days) throw 0;
+    if (!confirm('현재 데이터를 불러온 데이터로 바꿀까요?')) return;
+    S = { ...DEFAULT, ...r, settings: { ...DEFAULT.settings, ...r.settings } }; save(); renderSet(); renderAll();
+  } catch (x) { alert('올바른 백업 파일이 아니에요'); }
+};
+
+const isSet = () => S.settings.start && S.settings.event && Number(S.settings.w0) > 0 && Number(S.settings.wt) > 0;
+function showSetup() {
+  const s = S.settings;
+  $('setup').style.display = '';
+  $('setStart').value = s.start || todayStr(); $('setEvent').value = s.event; $('setHeight').value = s.height;
+  $('setW0').value = s.w0; $('setWt').value = s.wt; $('setBmr').value = s.bmr;
+}
+$('btnSetup').onclick = () => {
+  const start = $('setStart').value, event = $('setEvent').value;
+  const h = Number($('setHeight').value), w0 = Number($('setW0').value), wt = Number($('setWt').value), bmr = Number($('setBmr').value);
+  if (!start || !event || !(parse(event) > parse(start))) { alert('시작일과 행사일을 확인해 주세요 (행사일이 시작일보다 뒤여야 해요)'); return; }
+  if (!(h > 0) || !(w0 > 0) || !(wt > 0) || !(bmr > 0)) { alert('키, 현재 체중, 목표 체중, 기초대사량을 모두 입력해 주세요'); return; }
+  Object.assign(S.settings, { start, event, height: h, w0, wt, bmr });
+  if (save()) { $('setup').style.display = 'none'; renderSet(); renderAll(); }
+};
+if (isSet()) { renderSet(); renderAll(); } else showSetup();
+setInterval(() => { if (isSet()) renderToday(); }, 30000);
+</script>
+</body>
+</html>
