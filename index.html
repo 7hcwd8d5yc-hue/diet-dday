@@ -33,7 +33,10 @@
   button.ghost { background:var(--pt2); color:var(--pt); }
   button.line { background:#fff; color:var(--ink); border:1px solid #ddd; }
   button.sm { padding:6px 10px; font-size:12px; }
-  input, select { font-size:16px; padding:9px 10px; border:1px solid #ddd; border-radius:10px; background:#fff; width:100%; }
+  input, select, textarea { font-size:16px; padding:9px 10px; border:1px solid #ddd; border-radius:10px; background:#fff; width:100%; font-family:inherit; }
+  details summary { list-style:none; } details summary::-webkit-details-marker { display:none; }
+  .rc-body { margin-top:8px; font-size:14px; line-height:1.55; }
+  .rc-body ul, .rc-body ol { margin:4px 0 8px; padding-left:20px; }
   label { font-size:12px; color:var(--sub); display:block; margin:8px 0 3px; }
   .bar { height:12px; background:var(--line); border-radius:8px; overflow:hidden; margin:8px 0 4px; }
   .bar > div { height:100%; background:var(--pt); width:0; transition:width .3s; }
@@ -124,27 +127,32 @@
     <div class="muted" id="fastGoal"></div>
     <div class="bar" id="fastBarWrap"><div id="fastBar"></div></div>
     <div class="muted" id="fastTimes"></div>
-    <div id="fastCtl">
+    <div id="fastLog" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+      <div style="font-weight:600;font-size:14px" id="fsTitle">공복 기록</div>
+      <div class="muted" id="fsHint" style="margin-top:2px"></div>
+      <div id="fastList"></div>
+      <div class="grid2">
+        <div><label>시작한 날</label>
+          <select id="fsSDay"><option value="0">당일</option><option value="1" selected>전날</option><option value="2">2일 전</option></select></div>
+        <div><label>시작 시각 (마지막 식사 끝)</label><input type="time" id="fsS"></div>
+        <div><label>끝 시각 (첫 끼)</label><input type="time" id="fsE"></div>
+        <div><label>공복 시간</label><div id="fsPreview" style="padding:10px 0;font-weight:600"></div></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnFastSave" class="grow">공복 기록 저장</button>
+        <button id="btnFastEditCancel" class="line sm" style="display:none">수정 취소</button>
+      </div>
+    </div>
+    <div id="fastCtl" style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px">
+      <div class="muted">실시간으로 재려면 (저녁에 시작 → 아침에 끝)</div>
       <div class="row" style="margin-top:8px">
         <input type="time" id="fastTime" style="width:130px" title="비우면 지금 시각">
         <button id="btnFastStart">공복 시작</button>
         <button id="btnFastEnd" class="ghost">첫 끼 (공복 끝)</button>
         <button id="btnFastCancel" class="line sm">시작 취소</button>
       </div>
-      <div class="muted" style="margin-top:6px">마지막 식사를 끝냈을 때 직접 눌러요. 깜빡했으면 왼쪽 칸에 실제 시각을 넣고 누르세요.</div>
+      <div class="muted" style="margin-top:6px">마지막 식사를 끝냈을 때 누르세요. 깜빡했으면 왼쪽 칸에 실제 시각을 넣고 누르면 돼요.</div>
       <div class="muted" id="lastFast" style="margin-top:6px"></div>
-    </div>
-    <div id="fastLog" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
-      <div class="muted">공복 기록 직접 입력·수정</div>
-      <div id="fastList"></div>
-      <div class="grid2">
-        <div><label>시작</label><input type="datetime-local" id="fsS"></div>
-        <div><label>끝 (첫 끼)</label><input type="datetime-local" id="fsE"></div>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button id="btnFastSave" class="grow">공복 기록 저장</button>
-        <button id="btnFastEditCancel" class="line sm" style="display:none">수정 취소</button>
-      </div>
     </div>
   </div>
 
@@ -236,6 +244,38 @@
   <div class="card"><h2>최근 7일</h2><div id="weekList"></div></div>
 </section>
 
+<!-- 레시피 -->
+<section class="tab" id="tab-recipe">
+  <div class="card">
+    <h2>레시피</h2>
+    <div class="row" id="recipeFilter">
+      <button class="sm" data-rf="all">전체</button>
+      <button class="line sm" data-rf="식사">식사</button>
+      <button class="line sm" data-rf="간식">간식</button>
+      <button class="line sm" data-rf="mine">내 레시피</button>
+    </div>
+    <div class="muted" style="margin-top:6px">만들기 쉬운 건강식 위주예요. kcal·단백질은 대략값이에요. "오늘 식단에 추가"는 오늘 화면에서 보고 있는 날짜에 기록돼요.</div>
+    <div class="note" id="rcMsg" style="display:none"></div>
+  </div>
+  <div id="recipeList"></div>
+  <div class="card">
+    <h2 id="rcFormTitle">내 레시피 추가</h2>
+    <label>이름</label><input id="rcName">
+    <div class="grid2">
+      <div><label>kcal</label><input id="rcK" type="number" inputmode="numeric"></div>
+      <div><label>단백질 (g)</label><input id="rcP" type="number" inputmode="numeric"></div>
+      <div><label>시간 (분)</label><input id="rcT" type="number" inputmode="numeric"></div>
+      <div><label>분류</label><select id="rcCat"><option value="식사">식사</option><option value="간식">간식</option></select></div>
+    </div>
+    <label>재료 (한 줄에 하나)</label><textarea id="rcIng" rows="4"></textarea>
+    <label>만드는 순서 (한 줄에 하나)</label><textarea id="rcSteps" rows="4"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="btnRcSave" class="grow">레시피 저장</button>
+      <button class="line sm" id="btnRcCancel" style="display:none">수정 취소</button>
+    </div>
+  </div>
+</section>
+
 <!-- 플랜 -->
 <section class="tab" id="tab-plan">
   <div class="card"><h2>목표</h2><div id="goalText"></div></div>
@@ -246,7 +286,7 @@
     <h2>지킬 것</h2>
     <div class="note">
       - 칼로리는 기초대사량 아래로 내리지 않아요.<br>
-      - 목표 칼로리는 기초대사량에 주차별 값(위 주차표)을 더한 값이고, 운동하는 날이 더 많이 먹어요.<br>
+      - 목표 칼로리는 설정에서 고른 방식으로 계산돼요(위 주차표 참고).<br>
       - 단백질은 체중 1kg당 1.4g이 목표예요.<br>
       - 어지럽거나 심한 두통, 생리 불규칙이 생기면 공복을 줄이거나 쉬어요. 계속되면 상담하세요.<br>
       - 행사 주(마지막 주)는 공복을 줄이고 잠과 컨디션을 우선해요.
@@ -305,6 +345,7 @@
     </div>
     <label>목표 칼로리 방식</label>
     <select id="sCalMode">
+      <option value="fast">최대한 빠르게 (기초대사량까지, 운동하는 날 +100)</option>
       <option value="ref">한소루 8주표 (기초대사량 + 주차별 값)</option>
       <option value="strict">기초대사량 기준 (운동 소비의 절반만 추가)</option>
     </select>
@@ -343,6 +384,7 @@
 <nav>
   <button class="act" data-tab="today">오늘</button>
   <button data-tab="cal">달력</button>
+  <button data-tab="recipe">레시피</button>
   <button data-tab="plan">플랜</button>
   <button data-tab="body">몸 기록</button>
   <button data-tab="set">설정</button>
@@ -353,6 +395,7 @@ const KEY = 'daeun-diet-v2';
 const SNAP = 'daeun-diet-v2-snaps';
 // 수정할 때마다 맨 위에 항목을 더하고 APP_VERSION을 올린다 (데이터 키는 그대로라 기록은 유지된다)
 const CHANGELOG = [
+  ['2.7', '2026-11-28', '최대한 빠르게 방식(기초대사량 하한)을 기본으로, 공복 기록을 "전날 저녁 → 그날 아침" 입력으로 개편, 레시피 탭(쉬운 건강식 14가지 + 내 레시피 저장)'],
   ['2.6', '2026-11-28', '한소루 8주표 반영: 주차별·운동 여부별 목표 칼로리(기초대사량 + α), 운동 기본 설정(월·금 19~22시), 물 마시기 알람(캘린더 파일), 목표 칼로리 방식 선택'],
   ['2.5', '2026-11-28', '지난 날 기록 수정: 식단·운동 수정 버튼, 공복 시작·끝 직접 입력과 수정·삭제, 그날 체중 입력'],
   ['2.4', '2026-11-28', '새 버전 자동 확인: 앱을 열 때와 다시 돌아올 때 최신 버전을 확인하고, 새 버전이 있으면 위쪽에 업데이트 버튼 표시'],
@@ -378,14 +421,20 @@ function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return 
 
 const DEFAULT = {
   settings: { start: '', event: '', height: '', w0: '', wt: '', bmr: 1450, shake: 130,
-              fast: [14, 14, 16, 16, 16, 14], exDays: [1, 5], exStart: '19:00', exEnd: '22:00', calMode: 'ref' },
-  fasts: [], days: {}, body: [], photos: [], meta: { lastBackup: null }
+              fast: [16, 16, 16, 16, 16, 14], exDays: [1, 5], exStart: '19:00', exEnd: '22:00', calMode: 'fast' },
+  fasts: [], days: {}, body: [], photos: [], recipes: [], meta: { lastBackup: null }
 };
-const hydrate = r => ({ ...DEFAULT, ...r, settings: { ...DEFAULT.settings, ...r.settings }, meta: { ...DEFAULT.meta, ...r.meta } });
+const hydrate = r => ({ ...DEFAULT, ...r, settings: { ...DEFAULT.settings, ...r.settings }, meta: { ...DEFAULT.meta, ...r.meta }, recipes: r.recipes || [] });
 let S = load();
 function load() {
-  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r) return hydrate(r); } catch (e) {}
-  return hydrate({});
+  let s;
+  try { const r = JSON.parse(localStorage.getItem(KEY)); s = hydrate(r || {}); } catch (e) { s = hydrate({}); }
+  // v2.7 한 번만: 최대한 빠르게 방식과 공복 시간(16시간)을 기본으로 맞춘다
+  if (s.meta.mig !== 27) {
+    s.settings.calMode = 'fast'; s.settings.fast = [16, 16, 16, 16, 16, 14]; s.meta.mig = 27;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+  }
+  return s;
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
@@ -418,22 +467,54 @@ const bodyW = () => [...S.body].filter(x => x.weight !== '' && x.weight != null)
 const curWeight = () => { const b = bodyW(); return b.length ? Number(b[b.length - 1].weight) : Number(S.settings.w0); };
 
 /* 식단 / 운동 데이터 */
-const M = {
-  L1: { n: '닭가슴살 현미 비빔밥 (현미밥 200g, 닭 100g, 나물, 계란후라이)', k: 550, p: 42 },
-  L2: { n: '연어 포케볼 (현미밥 150g, 연어 100g, 채소, 아보카도)', k: 550, p: 32 },
-  L3: { n: '두부 계란 덮밥 (현미밥 200g, 두부 150g, 계란 2)', k: 600, p: 38 },
-  L4: { n: '소고기 우둔 샐러드 + 고구마 1개 + 계란 1', k: 525, p: 40 },
-  L5: { n: '닭가슴살 통밀 샌드 + 그릭요거트 100g', k: 525, p: 48 },
-  L6: { n: '도시락 (현미밥 150g, 닭가슴살 100g, 삶은 계란 2, 채소)', k: 520, p: 55 },
-  S:  { n: '단백질쉐이크 + 사과 반 개 + 아몬드', k: 220, p: 27 },
-  D1: { n: '연어 150g 구이 + 고구마 1개 + 샐러드', k: 590, p: 36 },
-  D2: { n: '닭가슴살 스테이크 150g + 현미밥 150g + 구운 채소 + 계란 1', k: 570, p: 44 },
-  D3: { n: '소불고기 120g + 현미밥 150g + 쌈채소 + 계란찜', k: 590, p: 44 },
-  D4: { n: '두부스테이크 200g + 닭가슴살 100g + 현미밥 100g + 샐러드', k: 530, p: 45 },
-  D5: { n: '통밀파스타 70g + 닭가슴살 100g + 토마토소스 + 요거트 100g', k: 570, p: 44 },
-  D6: { n: '편의점 조합 (삶은 계란 2, 닭가슴살, 샐러드, 고구마, 무가당 요거트)', k: 600, p: 42 }
-};
-const MENU = { 0: ['L6', 'D6'], 1: ['L1', 'D2'], 2: ['L2', 'D1'], 3: ['L3', 'D3'], 4: ['L4', 'D4'], 5: ['L5', 'D5'], 6: ['L6', 'D6'] };
+/* 레시피: 만들기 쉬운 건강식 위주. kcal·단백질은 대략값 */
+const RECIPES = [
+  { id: 'R1', name: '닭가슴살 현미 비빔밥', cat: '식사', time: 10, tag: '전자레인지', kcal: 570, prot: 38,
+    ing: ['즉석 현미밥 1개 (210g)', '시판 닭가슴살 100g', '나물 또는 쌈채소 80g', '계란 1개', '고추장 1작은술, 참기름 ½작은술'],
+    steps: ['현미밥을 전자레인지에 1분 30초 데워 그릇에 담아요', '닭가슴살을 찢고 나물·채소를 얹어요', '논스틱 팬에 기름 없이 계란후라이를 해요', '고추장과 참기름을 넣고 비벼요'] },
+  { id: 'R2', name: '연어 포케볼', cat: '식사', time: 10, tag: '불 없음', kcal: 530, prot: 28,
+    ing: ['즉석 현미밥 150g (2/3개)', '훈제 연어 또는 생연어 100g', '오이·양파·방울토마토 80g', '아보카도 ¼개', '소스: 간장 1큰술 + 식초 ½큰술 + 참기름 ½작은술'],
+    steps: ['밥을 데워 그릇에 담아요', '연어와 채소를 한입 크기로 썰어 얹어요', '소스를 섞어 뿌리고 아보카도를 올려요'] },
+  { id: 'R3', name: '두부 계란 스크램블 덮밥', cat: '식사', time: 10, tag: '프라이팬', kcal: 530, prot: 30,
+    ing: ['현미밥 150g', '두부 150g (반 모)', '계란 2개', '대파·양파 약간', '간장 1작은술, 기름 ½작은술'],
+    steps: ['두부를 키친타월로 눌러 물기를 빼고 으깨요', '기름 두른 팬에 양파·대파를 1분 볶아요', '두부를 넣고 2분 볶다가 풀어 둔 계란을 넣어 스크램블해요', '간장으로 간해서 밥 위에 얹어요'] },
+  { id: 'R4', name: '에어프라이어 연어 구이 + 고구마', cat: '식사', time: 20, tag: '에어프라이어', kcal: 565, prot: 34,
+    ing: ['연어 150g', '고구마 중 1개', '샐러드 채소 100g', '올리브유 1작은술', '소금·후추·레몬즙'],
+    steps: ['고구마를 씻어 180도 에어프라이어에 10분 먼저 구워요', '연어에 소금·후추·올리브유를 발라 고구마 옆에 넣고 10분 더 구워요', '채소 위에 연어를 올리고 레몬즙을 뿌려요'] },
+  { id: 'R5', name: '닭가슴살 스테이크 + 구운 채소', cat: '식사', time: 15, tag: '프라이팬', kcal: 545, prot: 48,
+    ing: ['닭가슴살 생 150g', '브로콜리·파프리카 150g', '현미밥 150g', '계란 1개', '올리브유 1작은술, 소금·후추'],
+    steps: ['닭가슴살에 칼집을 내고 소금·후추를 해요', '올리브유 두른 팬에 중약불로 앞뒤 4분씩 구워요', '같은 팬에 채소를 3분 볶고 계란후라이를 해요', '밥과 함께 담아요'] },
+  { id: 'R6', name: '소고기 불고기 + 계란찜', cat: '식사', time: 20, tag: '프라이팬 + 전자레인지', kcal: 590, prot: 43,
+    ing: ['우둔살 불고기용 100g', '양파·버섯 100g', '간장 1큰술, 다진 마늘 ½작은술, 후추', '현미밥 150g', '계란 2개 + 물 3큰술 + 소금 한 꼬집', '쌈채소'],
+    steps: ['고기에 간장·마늘·후추를 버무려 5분 둬요', '팬에 양파·버섯을 볶다가 고기를 넣고 3~4분 볶아요', '그릇에 계란·물·소금을 풀고 랩을 씌워 전자레인지 2분 30초', '밥, 쌈채소와 함께 먹어요'] },
+  { id: 'R7', name: '참치 계란 샌드 + 그릭요거트', cat: '식사', time: 5, tag: '불 없음', kcal: 465, prot: 42,
+    ing: ['통밀식빵 2장', '기름 뺀 참치 70g', '삶은 계란 1개', '양상추·토마토', '머스터드 1작은술', '무가당 그릭요거트 100g (곁들임)'],
+    steps: ['참치와 으깬 계란에 머스터드를 섞어요', '빵에 채소와 함께 올려 샌드해요', '요거트를 곁들여요'] },
+  { id: 'R8', name: '단백질 오트밀', cat: '간식', time: 5, tag: '전자레인지', kcal: 280, prot: 29,
+    ing: ['오트밀 40g', '단백질쉐이크 가루 1회분', '물 또는 무가당 두유 150ml'],
+    steps: ['컵에 오트밀과 물을 넣고 전자레인지 1분 30초', '쉐이크 가루를 넣고 잘 섞어요'] },
+  { id: 'R9', name: '에그 두부 샐러드 + 고구마', cat: '식사', time: 10, tag: '전자레인지', kcal: 545, prot: 29,
+    ing: ['두부 150g', '삶은 계란 2개', '샐러드 채소 100g', '방울토마토 5개', '올리브유 1작은술 + 발사믹 1작은술', '고구마 중 1개'],
+    steps: ['고구마를 젖은 키친타월에 싸 전자레인지 4~5분 돌려요', '두부는 썰고 계란은 반으로 갈라요', '채소·토마토 위에 얹고 올리브유·발사믹을 뿌려요', '계란은 한꺼번에 삶아 두면 편해요'] },
+  { id: 'R10', name: '새우 브로콜리 볶음밥', cat: '식사', time: 10, tag: '프라이팬', kcal: 530, prot: 40,
+    ing: ['냉동 새우살 150g', '브로콜리 150g', '현미밥 150g', '계란 1개', '마늘 2쪽, 올리브유 1작은술, 소금·후추'],
+    steps: ['새우를 해동해 물기를 닦아요', '마늘과 새우를 2분 볶고 브로콜리를 넣어 2분 더 볶아요', '밥을 넣고 소금·후추로 간해요', '계란후라이를 올려요'] },
+  { id: 'R11', name: '닭가슴살 샐러드 + 고구마 + 계란', cat: '식사', time: 5, tag: '불 없음', kcal: 535, prot: 43,
+    ing: ['시판 닭가슴살 100g', '샐러드 채소 150g', '미리 쪄 둔 고구마 1개', '삶은 계란 2개', '드레싱: 그릭요거트 1큰술 + 레몬즙 + 소금'],
+    steps: ['채소를 담고 닭가슴살을 찢어 얹어요', '계란과 고구마를 올려요', '드레싱을 섞어 뿌려요'] },
+  { id: 'R12', name: '쉐이크 간식 세트', cat: '간식', time: 1, tag: '불 없음', kcal: 265, prot: 27,
+    ing: ['단백질쉐이크 1회분', '사과 ½개', '아몬드 7알', '바나나 ½개'],
+    steps: ['쉐이크를 타요', '과일과 아몬드를 곁들여요'] },
+  { id: 'R13', name: '그릭요거트 볼', cat: '간식', time: 2, tag: '불 없음', kcal: 225, prot: 16,
+    ing: ['무가당 그릭요거트 150g', '블루베리 50g', '견과 10g'],
+    steps: ['그릇에 요거트를 담고 블루베리와 견과를 올려요'] },
+  { id: 'R14', name: '소고기 미역국 + 계란말이', cat: '식사', time: 20, tag: '냄비', kcal: 545, prot: 35,
+    ing: ['우둔살 80g', '건미역 5g (불린 한 줌)', '국간장 1큰술, 참기름 ½작은술', '현미밥 150g', '계란 2개 (계란말이)', '나물 반찬'],
+    steps: ['냄비에 참기름으로 고기와 미역을 볶아요', '물 500ml와 국간장을 넣고 15분 끓여요', '계란을 풀어 약불에서 돌돌 말아요', '밥, 나물과 함께 먹어요', '국은 2~3인분 끓여 소분 냉동하면 편해요'] }
+];
+const M = Object.fromEntries(RECIPES.map(r => [r.id, { n: r.name, k: r.kcal, p: r.prot }]));
+// 요일(0=일): [첫 끼, 마지막 끼]. 간식은 매일 R12. 하루 합계 약 1340~1400kcal (부족분은 바나나·견과·삶은 계란으로 채움)
+const MENU = { 0: ['R3', 'R9'], 1: ['R3', 'R5'], 2: ['R1', 'R4'], 3: ['R2', 'R14'], 4: ['R9', 'R10'], 5: ['R6', 'R11'], 6: ['R1', 'R11'] };
 
 /* 한소루 8주표(1~6주차) 기준. 근력운동 자리는 러닝·춤으로 바꿨다 */
 const WEEK_EX = [
@@ -458,7 +539,8 @@ function workoutFor(dateStr) {
   if (p.phase === 'event') return '행사 날: 가벼운 스트레칭만 하고 컨디션을 지켜요.';
   if (p.phase === 'after') return '행사가 지났어요. 편하게 걸으며 쉬어요.';
   if (isExSched(dateStr)) return `운동 ${s.exStart}~${s.exEnd} (${DOW[dow]}요일): ${WEEK_EX[exWeek(dateStr) - 1]}`;
-  return '휴식일: 걷기, 계단 같은 생활 활동량을 늘려요 (운동 안 하는 날 칼로리 기준).';
+  return s.calMode === 'ref' ? '휴식일: 걷기, 계단 같은 생활 활동량을 늘려요 (운동 안 하는 날 칼로리 기준).'
+    : '휴식일: 걷기 1만 보를 목표로 하고, 시간이 되면 러닝 30분을 더해요 (기록하면 운동하는 날 기준으로 바뀌어요).';
 }
 function burnKcal(w) {
   const wt = curWeight();
@@ -470,9 +552,10 @@ const burnOf = d => d.works.reduce((a, w) => a + burnKcal(w), 0);
 const kcalSum = d => d.meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
 const protSum = d => d.meals.reduce((a, m) => a + (Number(m.prot) || 0), 0);
 function goalParts(d, k) {
-  if (S.settings.calMode === 'strict') return { add: Math.min(300, Math.round(burnOf(d) / 2)), label: '운동 소비의 절반, 최대 300' };
-  const ex = isExDay(k);
-  return { add: refOffset(k, ex), label: `한소루 표, ${ex ? '운동하는 날' : '운동 안 하는 날'}` };
+  const m = S.settings.calMode, ex = isExDay(k);
+  if (m === 'strict') return { add: Math.min(300, Math.round(burnOf(d) / 2)), label: '운동 소비의 절반, 최대 300' };
+  if (m === 'ref') return { add: refOffset(k, ex), label: `한소루 표, ${ex ? '운동하는 날' : '운동 안 하는 날'}` };
+  return { add: ex ? 100 : 0, label: `최대한 빠르게, ${ex ? '운동하는 날' : '운동 안 하는 날'}` };
 }
 const kcalGoal = (d, k) => Number(S.settings.bmr) + goalParts(d, k).add;
 
@@ -552,9 +635,9 @@ function renderToday() {
   $('protHint').textContent = `단백질 ${prot}g / 목표 ${Math.round(curWeight() * 1.4)}g (기록한 것만 합산)`;
 
   const [lk, dk] = MENU[dt.getDay()];
-  $('menuToday').innerHTML = [['첫 끼', lk], ['간식', 'S'], ['마지막 끼', dk]].map(([lab, k]) =>
+  $('menuToday').innerHTML = [['첫 끼', lk], ['간식', 'R12'], ['마지막 끼', dk]].map(([lab, k]) =>
     `<div class="item"><div><span class="tag">${lab}</span> ${esc(M[k].n)}<div class="muted">약 ${M[k].k}kcal · 단백질 ${M[k].p}g</div></div>
-     ${fut ? '' : `<button class="ghost sm" data-eat="${k}">먹었어요</button>`}</div>`).join('');
+     <div class="row"><button class="line sm" data-rc="${k}">레시피</button>${fut ? '' : `<button class="ghost sm" data-eat="${k}">먹었어요</button>`}</div></div>`).join('');
 
   $('cardMeal').style.display = fut ? 'none' : '';
   $('cardWork').style.display = fut ? 'none' : '';
@@ -589,10 +672,24 @@ function renderFastLog(t, fut) {
   $('btnFastEditCancel').style.display = editFastIdx != null ? '' : 'none';
   $('btnFastSave').textContent = editFastIdx != null ? '수정 저장' : '공복 기록 저장';
   if (editFastIdx == null && !$('fsS').value && !$('fsE').value) {
-    $('fsS').value = dtl(parse(addDays(t, -1)).getTime() + 20 * 3600000);
-    $('fsE').value = dtl(parse(t).getTime() + firstMealHour(fastHoursFor(t)) * 3600000);
+    $('fsSDay').value = '1'; $('fsS').value = '20:00';
+    $('fsE').value = `${pad(firstMealHour(fastHoursFor(t)))}:00`;
   }
+  const D = k => { const x = parse(k); return `${x.getDate()}일(${DOW[x.getDay()]})`; };
+  $('fsTitle').textContent = `${D(addDays(t, -1))} 저녁 → ${D(t)} 첫 끼 공복 기록`;
+  $('fsHint').textContent = `${D(addDays(t, -1))} 저녁에 시작해서 ${D(t)}에 끝난 공복을 ${D(t)} 기록으로 저장해요. 시각만 고르면 돼요.`;
+  updateFsPreview();
 }
+function fsRange() {
+  const n = Number($('fsSDay').value), sv = $('fsS').value, ev = $('fsE').value;
+  if (!sv || !ev) return null;
+  return { s: new Date(`${addDays(viewDate, -n)}T${sv}:00`).getTime(), e: new Date(`${viewDate}T${ev}:00`).getTime() };
+}
+function updateFsPreview() {
+  const r = fsRange();
+  $('fsPreview').textContent = r && r.e > r.s ? `${hm(r.e - r.s)}` : '';
+}
+['input', 'change'].forEach(ev => ['fsSDay', 'fsS', 'fsE'].forEach(id => $(id).addEventListener(ev, updateFsPreview)));
 
 /* 렌더: 달력 */
 function renderCal() {
@@ -655,8 +752,9 @@ function renderReview() {
 }
 
 /* 렌더: 플랜 */
-const calNote = s => s.calMode === 'strict' ? '' :
-  `<div class="note">목표 칼로리는 한소루 8주표(기초대사량 + 주차별 값)를 따라요. 천천히 빼는 방식이라 6주 감량은 2~3kg 정도로 보는 게 현실적이에요(추정). 더 빠르게 하려면 설정에서 "기초대사량 기준" 방식으로 바꿀 수 있어요.</div>`;
+const calNote = s => s.calMode === 'strict' ? '' : s.calMode === 'ref'
+  ? `<div class="note">목표 칼로리는 한소루 8주표(기초대사량 + 주차별 값)를 따라요. 천천히 빼는 방식이라 6주 감량은 2~3kg 정도로 보는 게 현실적이에요(추정). 더 빠르게 하려면 설정에서 "최대한 빠르게" 방식으로 바꿀 수 있어요.</div>`
+  : `<div class="note">최대한 빠르게 방식: 목표 칼로리를 기초대사량까지 낮추고(운동하는 날만 +100) 운동을 늘려요. 6주 감량은 3~4kg 정도로 보는 게 현실적이에요(추정). 기초대사량 아래로는 내리지 않아요. 한소루 8주표는 참고용이라 설정에서 고를 수 있어요.</div>`;
 function paceNote(s) {
   const weeks = Math.max(1, (parse(s.event) - parse(s.start)) / DAY / 7), pace = (s.w0 - s.wt) / weeks;
   return pace > 0.9
@@ -671,7 +769,7 @@ function renderPlan() {
   const bmr = Number(s.bmr);
   for (let i = 0; i < s.fast.length; i++) {
     const a = new Date(parse(s.start).getTime() + i * 7 * DAY), b = new Date(a.getTime() + 6 * DAY), h = Number(s.fast[i]), dk = dstr(a);
-    const kc = s.calMode === 'strict' ? `${bmr}<br>(+운동 소비 절반)` : `${bmr + refOffset(dk, false)} / ${bmr + refOffset(dk, true)}`;
+    const kc = s.calMode === 'strict' ? `${bmr}<br>(+운동 소비 절반)` : s.calMode === 'ref' ? `${bmr + refOffset(dk, false)} / ${bmr + refOffset(dk, true)}` : `${bmr} / ${bmr + 100}`;
     rows += `<tr class="${cur === i + 1 ? 'now' : ''}"><td>${i + 1}주</td><td>${a.getMonth() + 1}/${a.getDate()}~${b.getMonth() + 1}/${b.getDate()}</td><td>${h}시간<br><span class="muted">${pad(firstMealHour(h))}~20시</span></td><td>${kc}</td></tr>`;
   }
   $('weekTable').innerHTML = `<table><tr><th></th><th>기간</th><th>공복·식사</th><th>목표 kcal<br>안 함 / 운동</th></tr>${rows}</table><div class="muted" style="margin-top:6px">행사 당일은 공복 12시간으로 가볍게 해요. 5주차는 18시간 공복이면 +300, 16시간이면 +100이에요.</div>`;
@@ -682,7 +780,7 @@ function renderPlan() {
   $('menuTable').innerHTML = `<table>` + [1, 2, 3, 4, 5, 6, 0].map(dow => {
     const [l, dn] = MENU[dow];
     return `<tr><td>${DOW[dow]}</td><td>${esc(M[l].n)} (${M[l].k})<br>${esc(M[dn].n)} (${M[dn].k})</td></tr>`;
-  }).join('') + `</table><div class="muted" style="margin-top:6px">간식은 매일 ${esc(M.S.n)} (${M.S.k}). kcal는 대략값이라 앱에 기록하며 보정해요.</div>`;
+  }).join('') + `</table><div class="muted" style="margin-top:6px">간식은 매일 ${esc(M.R12.n)} (${M.R12.k}). 하루 합계 약 1340~1400kcal라 부족분은 바나나·견과·삶은 계란으로 채워요. 만드는 법은 레시피 탭에 있어요. kcal는 대략값이라 앱에 기록하며 보정해요.</div>`;
 }
 
 /* 렌더: 몸 기록 */
@@ -722,7 +820,7 @@ function renderSet() {
   $('sStart').value = s.start; $('sEvent').value = s.event; $('sHeight').value = s.height;
   $('sW0').value = s.w0; $('sWt').value = s.wt; $('sBmr').value = s.bmr; $('sShake').value = s.shake;
   document.querySelectorAll('[data-exd]').forEach(c => c.checked = (s.exDays || []).includes(Number(c.dataset.exd)));
-  $('sExS').value = s.exStart; $('sExE').value = s.exEnd; $('sCalMode').value = s.calMode || 'ref';
+  $('sExS').value = s.exStart; $('sExE').value = s.exEnd; $('sCalMode').value = s.calMode || 'fast';
   $('fastWeeks').innerHTML = s.fast.map((h, i) => `<div><label>${i + 1}주차</label><input type="number" data-fw="${i}" value="${h}"></div>`).join('');
 }
 
@@ -764,8 +862,60 @@ async function doBackup() {
   S.meta.lastBackup = Date.now(); save(); renderBackup();
 }
 
+/* 렌더: 레시피 */
+let rcFilter = 'all', rcOpen = null, rcEdit = null;
+const allRecipes = () => [...RECIPES.map(r => ({ ...r, mine: false })), ...(S.recipes || []).map(r => ({ ...r, mine: true }))];
+function renderRecipes() {
+  document.querySelectorAll('[data-rf]').forEach(b => b.className = b.dataset.rf === rcFilter ? 'sm' : 'line sm');
+  const list = allRecipes().filter(r => rcFilter === 'all' || (rcFilter === 'mine' ? r.mine : r.cat === rcFilter));
+  $('recipeList').innerHTML = list.length ? list.map(r => `<div class="card"><details data-rid="${esc(r.id)}" ${rcOpen === r.id ? 'open' : ''}>
+    <summary style="cursor:pointer"><b>${esc(r.name)}</b>${r.mine ? '<span class="tag" style="margin-left:6px">내 레시피</span>' : ''}
+      <div class="muted">${esc(r.time || '-')}분${r.tag ? ' · ' + esc(r.tag) : ''} · 약 ${esc(r.kcal)}kcal · 단백질 ${esc(r.prot)}g</div></summary>
+    <div class="rc-body"><b>재료</b><ul>${(r.ing || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <b>만드는 순서</b><ol>${(r.steps || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="row"><button class="ghost sm" data-rceat="${esc(r.id)}">오늘 식단에 추가</button>
+      ${r.mine ? `<button class="line sm" data-rcedit="${esc(r.id)}">수정</button><button class="line sm" data-rcdel="${esc(r.id)}">삭제</button>` : ''}</div></div>
+  </details></div>`).join('') : '<div class="card muted">레시피가 없어요. 아래에서 내 레시피를 추가해 보세요.</div>';
+  $('rcFormTitle').textContent = rcEdit ? '내 레시피 수정' : '내 레시피 추가';
+  $('btnRcSave').textContent = rcEdit ? '수정 저장' : '레시피 저장';
+  $('btnRcCancel').style.display = rcEdit ? '' : 'none';
+}
+function rcClear() { rcEdit = null; ['rcName', 'rcK', 'rcP', 'rcT', 'rcIng', 'rcSteps'].forEach(id => $(id).value = ''); $('rcCat').value = '식사'; }
+document.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { rcFilter = b.dataset.rf; renderRecipes(); });
+$('recipeList').addEventListener('toggle', e => {
+  const id = e.target.dataset && e.target.dataset.rid; if (!id) return;
+  if (e.target.open) rcOpen = id; else if (rcOpen === id) rcOpen = null;
+}, true);
+$('recipeList').onclick = e => {
+  const eat = e.target.dataset.rceat, ed = e.target.dataset.rcedit, del = e.target.dataset.rcdel;
+  if (eat) {
+    const r = allRecipes().find(x => x.id === eat); if (!r) return;
+    if (viewDate > todayStr()) { alert('내일 이후 날짜에는 기록할 수 없어요. 오늘 화면에서 날짜를 확인해 주세요'); return; }
+    dayRec(viewDate).meals.push({ name: r.name, kcal: Number(r.kcal) || 0, prot: Number(r.prot) || 0, t: stamp() }); save();
+    const x = parse(viewDate); $('rcMsg').style.display = ''; $('rcMsg').textContent = `${x.getMonth() + 1}월 ${x.getDate()}일 식단에 "${r.name}"을(를) 추가했어요.`;
+    renderToday(); renderCal(); renderReview();
+  } else if (ed) {
+    const r = (S.recipes || []).find(x => x.id === ed); if (!r) return;
+    rcEdit = ed; $('rcName').value = r.name; $('rcK').value = r.kcal; $('rcP').value = r.prot; $('rcT').value = r.time || ''; $('rcCat').value = r.cat || '식사';
+    $('rcIng').value = (r.ing || []).join('\n'); $('rcSteps').value = (r.steps || []).join('\n');
+    renderRecipes(); $('rcName').focus();
+  } else if (del) {
+    if (!confirm('이 레시피를 삭제할까요?')) return;
+    S.recipes = S.recipes.filter(x => x.id !== del); if (rcEdit === del) rcClear(); save(); renderRecipes();
+  }
+};
+$('btnRcSave').onclick = () => {
+  const name = $('rcName').value.trim(), kcal = $('rcK').value;
+  if (!name || kcal === '' || !(Number(kcal) >= 0)) { alert('이름과 kcal를 입력해 주세요'); return; }
+  const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(Boolean);
+  const rec = { id: rcEdit || 'u' + Date.now(), name, cat: $('rcCat').value, time: Number($('rcT').value) || 0, tag: '', kcal: Number(kcal), prot: Number($('rcP').value) || 0, ing: lines('rcIng'), steps: lines('rcSteps') };
+  if (rcEdit) S.recipes = S.recipes.map(x => x.id === rcEdit ? rec : x); else S.recipes.push(rec);
+  rcOpen = rec.id; rcFilter = 'mine'; rcClear(); save(); renderRecipes();
+};
+$('btnRcCancel').onclick = () => { rcClear(); renderRecipes(); };
+
 function renderAll() {
-  renderToday(); renderCal(); renderPlan(); renderBody(); renderReview(); renderBackup();
+  renderToday(); renderCal(); renderRecipes(); renderPlan(); renderBody(); renderReview(); renderBackup();
   $('verFoot').textContent = `v${APP_VERSION} · ${CHANGELOG[0][1]}`;
   $('verInfo').innerHTML = CHANGELOG.map(c => `<div class="item"><div><b>v${esc(c[0])}</b> <span class="muted">${esc(c[1])}</span><div class="muted">${esc(c[2])}</div></div></div>`).join('');
 }
@@ -825,10 +975,11 @@ $('btnFastEnd').onclick = () => {
 $('btnFastCancel').onclick = () => { const f = openFast(); if (f && confirm('진행 중인 공복 기록을 취소할까요?')) { S.fasts.splice(S.fasts.indexOf(f), 1); save(); renderAll(); } };
 
 $('btnFastSave').onclick = () => {
-  if (!$('fsS').value || !$('fsE').value) { alert('시작과 끝 시각을 모두 입력해 주세요'); return; }
-  const s = new Date($('fsS').value).getTime(), e = new Date($('fsE').value).getTime();
-  if (!(e > s)) { alert('끝 시각이 시작보다 늦어야 해요'); return; }
-  if (e > Date.now()) { alert('끝 시각이 지금보다 미래예요. 아직 진행 중이면 위의 "공복 시작" 버튼을 쓰세요'); return; }
+  const r = fsRange();
+  if (!r) { alert('시작과 끝 시각을 모두 입력해 주세요'); return; }
+  const { s, e } = r;
+  if (!(e > s)) { alert('끝 시각이 시작보다 늦어야 해요. "시작한 날"을 확인해 주세요'); return; }
+  if (e > Date.now()) { alert('끝 시각이 지금보다 미래예요. 아직 공복 중이면 아래 "실시간" 버튼을 쓰세요'); return; }
   if (editFastIdx != null) S.fasts[editFastIdx] = { s, e }; else S.fasts.push({ s, e });
   S.fasts.sort((a, b) => a.s - b.s);
   editFastIdx = null; $('fsS').value = ''; $('fsE').value = '';
@@ -837,7 +988,12 @@ $('btnFastSave').onclick = () => {
 $('btnFastEditCancel').onclick = () => { editFastIdx = null; $('fsS').value = ''; $('fsE').value = ''; renderToday(); };
 $('fastList').onclick = e => {
   const ed = e.target.dataset.fedit, del = e.target.dataset.fdel;
-  if (ed != null) { const f = S.fasts[Number(ed)]; if (!f) return; editFastIdx = Number(ed); $('fsS').value = dtl(f.s); $('fsE').value = dtl(f.e); renderToday(); }
+  if (ed != null) {
+    const f = S.fasts[Number(ed)]; if (!f) return;
+    const n = Math.round((parse(viewDate) - parse(dstr(new Date(f.s)))) / DAY);
+    if (n < 0 || n > 2) { alert('시작이 2일보다 더 전인 공복은 삭제 후 다시 입력해 주세요'); return; }
+    editFastIdx = Number(ed); $('fsSDay').value = String(n); $('fsS').value = clock(f.s); $('fsE').value = clock(f.e); renderToday();
+  }
   else if (del != null) {
     if (!confirm('이 공복 기록을 삭제할까요?')) return;
     S.fasts.splice(Number(del), 1); editFastIdx = null; $('fsS').value = ''; $('fsE').value = ''; save(); renderAll();
@@ -845,7 +1001,9 @@ $('fastList').onclick = e => {
 };
 
 $('menuToday').onclick = e => {
-  const k = e.target.dataset.eat; if (!k) return;
+  const rc = e.target.dataset.rc, k = e.target.dataset.eat;
+  if (rc) { rcOpen = rc; rcFilter = 'all'; goTab('recipe'); return; }
+  if (!k) return;
   dayRec(viewDate).meals.push({ name: M[k].n, kcal: M[k].k, prot: M[k].p, t: stamp() }); save(); renderAll();
 };
 $('btnAddMeal').onclick = () => {
