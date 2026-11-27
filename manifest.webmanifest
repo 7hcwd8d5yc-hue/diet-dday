@@ -1,0 +1,9 @@
+{
+  "name": "D-day 다이어트",
+  "short_name": "D-day 다이어트",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf7f5",
+  "theme_color": "#faf7f5"
+}
